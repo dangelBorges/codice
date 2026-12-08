@@ -1,14 +1,18 @@
-import { useState } from 'react';
-import { Download, Flame, GraduationCap, Trophy, Zap, RefreshCw, ExternalLink } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { Download, Flame, GraduationCap, Trophy, Zap, RefreshCw, ExternalLink, Users, UserPlus, Loader2, KeyRound } from 'lucide-react';
+import { toast } from 'sonner';
 import { mundo1 } from '@/content/registry';
 import { allLessons } from '@/content/types';
 import { useProgress, levelFromXp } from '@/store/progress';
+import { useAuth } from '@/store/auth';
+import { supabase } from '@/lib/supabaseClient';
 import { APP_VERSION, APP_UPDATE_URL, checkForUpdate, compareVersions, type RemoteVersion } from '@/lib/appMeta';
 import { flagOn, setFlag } from '@/lib/devFlags';
 
 /** Panel del padre: progreso del estudiante y exportación del reporte. */
 export function ParentPanel() {
   const { xp, streakDays, completedLessons, totalRuns, lastActiveDay, exportReport } = useProgress();
+  const role = useAuth((s) => s.role);
   const { level } = levelFromXp(xp);
   const total = allLessons(mundo1);
   const totalLessons = total.length;
@@ -41,6 +45,8 @@ export function ParentPanel() {
           Exportar reporte
         </button>
       </div>
+
+      {role === 'mentor' && <StudentsSection />}
 
       <div className="mt-8 grid gap-4 sm:grid-cols-2">
         {stats.map((s) => (
@@ -85,6 +91,236 @@ export function ParentPanel() {
 
       <UpdateSection />
     </main>
+  );
+}
+
+/** Gestión de estudiantes del mentor: crear cuentas y seguir su avance. */
+function StudentsSection() {
+  interface Alumno {
+    id: string;
+    username: string;
+    displayName: string;
+    xp: number;
+    lecciones: number;
+    updatedAt: string | null;
+  }
+
+  const [alumnos, setAlumnos] = useState<Alumno[] | null>(null);
+  const [cursos, setCursos] = useState<{ id: string; title: string }[]>([]);
+  const [formOpen, setFormOpen] = useState(false);
+  const [form, setForm] = useState({ username: '', nombre: '', password: '', courseId: '' });
+  const [creando, setCreando] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const cargar = async () => {
+    const [{ data: perfiles }, { data: progresos }, { data: c }] = await Promise.all([
+      supabase.from('profiles').select('id, username, display_name').order('created_at'),
+      supabase.from('course_progress').select('student_id, data, updated_at'),
+      supabase.from('courses').select('id, title').eq('active', true).order('id'),
+    ]);
+    // RLS ya limita ambas listas a los alumnos que creé
+    const porAlumno = new Map(
+      (progresos ?? []).map((p) => {
+        const d = p.data as { progress?: { xp?: number; completedLessons?: string[] } } | null;
+        return [p.student_id as string, {
+          xp: d?.progress?.xp ?? 0,
+          lecciones: d?.progress?.completedLessons?.length ?? 0,
+          updatedAt: p.updated_at as string | null,
+        }];
+      })
+    );
+    setAlumnos(
+      (perfiles ?? []).map((p) => ({
+        id: p.id as string,
+        username: p.username as string,
+        displayName: (p.display_name as string) || (p.username as string),
+        xp: porAlumno.get(p.id as string)?.xp ?? 0,
+        lecciones: porAlumno.get(p.id as string)?.lecciones ?? 0,
+        updatedAt: porAlumno.get(p.id as string)?.updatedAt ?? null,
+      }))
+    );
+    const listaCursos = (c ?? []) as { id: string; title: string }[];
+    setCursos(listaCursos);
+    setForm((f) => (f.courseId || listaCursos.length === 0 ? f : { ...f, courseId: listaCursos[0].id }));
+  };
+
+  useEffect(() => {
+    void (async () => {
+      await cargar();
+    })();
+  }, []);
+
+  const mensajeDeError = async (err: unknown, data: unknown): Promise<string> => {
+    const delCuerpo = (data as { error?: string } | null)?.error;
+    if (delCuerpo) return delCuerpo;
+    const ctx = (err as { context?: Response })?.context;
+    if (ctx) {
+      try {
+        const b = (await ctx.json()) as { error?: string };
+        if (b?.error) return b.error;
+      } catch {
+        /* cuerpo no JSON */
+      }
+    }
+    return err instanceof Error ? err.message : 'Error desconocido';
+  };
+
+  const crear = async () => {
+    if (creando) return;
+    if (!/^[a-z0-9_.-]{3,24}$/.test(form.username)) {
+      setError('Usuario no válido: 3-24 caracteres, minúsculas, números, _ . -');
+      return;
+    }
+    if (!form.nombre.trim()) { setError('Falta el nombre visible.'); return; }
+    if (form.password.length < 6) { setError('La contraseña necesita al menos 6 caracteres.'); return; }
+    if (!form.courseId) { setError('Elige un curso.'); return; }
+
+    setCreando(true);
+    setError(null);
+    const { data, error: err } = await supabase.functions.invoke('gestion-alumnos', {
+      body: {
+        accion: 'crear',
+        username: form.username,
+        password: form.password,
+        display_name: form.nombre.trim(),
+        course_id: form.courseId,
+      },
+    });
+    setCreando(false);
+    if (err) {
+      setError(await mensajeDeError(err, data));
+      return;
+    }
+    toast.success(`Cuenta creada para ${form.nombre.trim()}`, {
+      description: `Usuario: ${form.username} — entrégale también la contraseña que definiste.`,
+    });
+    setForm((f) => ({ username: '', nombre: '', password: '', courseId: f.courseId }));
+    setFormOpen(false);
+    void cargar();
+  };
+
+  const restablecer = async (a: Alumno) => {
+    const abc = 'abcdefghjkmnpqrstwxyz23456789';
+    const bytes = new Uint8Array(8);
+    crypto.getRandomValues(bytes);
+    const nueva = [...bytes].map((b) => abc[b % abc.length]).join('');
+    const { data, error: err } = await supabase.functions.invoke('gestion-alumnos', {
+      body: { accion: 'restablecer', student_id: a.id, password: nueva },
+    });
+    if (err) {
+      toast.error('No se pudo restablecer', { description: await mensajeDeError(err, data) });
+      return;
+    }
+    toast.success(`Nueva contraseña de ${a.displayName}: ${nueva}`, {
+      description: 'Apúntala ahora: no se volverá a mostrar.',
+      duration: 20000,
+    });
+  };
+
+  return (
+    <section className="mt-8 rounded-md border border-border bg-card/60 px-5 py-5" aria-label="Mis estudiantes">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h2 className="font-display flex items-center gap-2 text-xl">
+          <Users className="h-5 w-5 text-primary" aria-hidden="true" />
+          Mis estudiantes
+        </h2>
+        <button
+          onClick={() => { setFormOpen((v) => !v); setError(null); }}
+          className="flex items-center gap-2 rounded-md border border-primary/60 px-3.5 py-2 text-sm text-primary transition-colors hover:bg-primary/10 cursor-pointer"
+        >
+          <UserPlus className="h-4 w-4" aria-hidden="true" />
+          Crear estudiante
+        </button>
+      </div>
+
+      {formOpen && (
+        <div className="mt-4 rounded-md border border-dashed border-border px-4 py-4">
+          <div className="grid gap-2.5 sm:grid-cols-2">
+            <input
+              value={form.nombre}
+              onChange={(e) => setForm({ ...form, nombre: e.target.value })}
+              placeholder="Nombre visible (p. ej. Ana)"
+              aria-label="Nombre visible"
+              className="rounded-md border border-input bg-background px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground/60 focus-visible:outline-2 focus-visible:outline-primary"
+            />
+            <input
+              value={form.username}
+              onChange={(e) => setForm({ ...form, username: e.target.value.toLowerCase() })}
+              placeholder="usuario (p. ej. ana)"
+              autoCapitalize="none"
+              spellCheck={false}
+              aria-label="Nombre de usuario"
+              className="rounded-md border border-input bg-background px-3 py-2 font-code text-sm text-foreground placeholder:text-muted-foreground/60 focus-visible:outline-2 focus-visible:outline-primary"
+            />
+            <input
+              type="text"
+              value={form.password}
+              onChange={(e) => setForm({ ...form, password: e.target.value })}
+              placeholder="contraseña (mín. 6)"
+              autoComplete="new-password"
+              aria-label="Contraseña inicial"
+              className="rounded-md border border-input bg-background px-3 py-2 font-code text-sm text-foreground placeholder:text-muted-foreground/60 focus-visible:outline-2 focus-visible:outline-primary"
+            />
+            <select
+              value={form.courseId}
+              onChange={(e) => setForm({ ...form, courseId: e.target.value })}
+              aria-label="Curso"
+              className="rounded-md border border-input bg-background px-3 py-2 text-sm text-foreground focus-visible:outline-2 focus-visible:outline-primary"
+            >
+              {cursos.map((c) => (
+                <option key={c.id} value={c.id}>{c.title}</option>
+              ))}
+            </select>
+          </div>
+          {error && <p className="mt-2 text-sm text-[var(--alerta)]">{error}</p>}
+          <div className="mt-3 flex justify-end">
+            <button
+              onClick={() => void crear()}
+              disabled={creando}
+              className="flex items-center gap-2 rounded-md bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground transition-colors hover:brightness-110 disabled:opacity-50 cursor-pointer"
+            >
+              {creando ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <UserPlus className="h-4 w-4" aria-hidden="true" />}
+              Crear cuenta
+            </button>
+          </div>
+        </div>
+      )}
+
+      <div className="mt-4 space-y-2.5">
+        {alumnos === null && (
+          <p className="flex items-center gap-2 text-sm text-muted-foreground">
+            <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> Cargando estudiantes…
+          </p>
+        )}
+        {alumnos !== null && alumnos.length === 0 && (
+          <p className="text-sm text-muted-foreground">
+            Aún no tienes estudiantes. Crea la primera cuenta y entrégale el usuario y la contraseña.
+          </p>
+        )}
+        {alumnos?.map((a) => (
+          <div key={a.id} className="flex flex-wrap items-center gap-3 rounded-md border border-border px-4 py-3">
+            <div className="min-w-0">
+              <p className="text-sm font-medium text-foreground">
+                {a.displayName}
+                <span className="ml-2 font-code text-[11px] tracking-[0.12em] text-muted-foreground">@{a.username}</span>
+              </p>
+              <p className="mt-0.5 text-xs text-muted-foreground">
+                {a.lecciones} lecciones · {a.xp} XP
+                {a.updatedAt && <> · sync: {new Date(a.updatedAt).toLocaleString('es', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</>}
+              </p>
+            </div>
+            <button
+              onClick={() => void restablecer(a)}
+              className="ml-auto flex shrink-0 items-center gap-1.5 rounded-md border border-input px-2.5 py-1.5 text-xs text-muted-foreground transition-colors hover:bg-primary/10 hover:text-primary cursor-pointer"
+              title={`Restablecer la contraseña de ${a.displayName}`}
+            >
+              <KeyRound className="h-3.5 w-3.5" aria-hidden="true" />
+              Restablecer contraseña
+            </button>
+          </div>
+        ))}
+      </div>
+    </section>
   );
 }
 
