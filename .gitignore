@@ -34,3 +34,7 @@ release/
 *.njsproj
 *.sln
 *.sw?
+
+# Generados por el prebuild (scripts/gen-content-pack.mjs) en cada build
+public/content/pack.json
+public/content/manifest.json
