@@ -1,5 +1,5 @@
 {
-  "version": "0.19.2",
-  "downloadUrl": "https://github.com/dangelBorges/codice/releases/download/v0.19.2/Codice-0.19.2-win-x64.exe",
-  "notes": "Sincronización en la nube con Supabase (multi-estudiante): el código de operador guarda el progreso y lo recupera en cualquier PC. Contenido actualizable sin reinstalar desde codice-ten.vercel.app."
+  "version": "0.20.0",
+  "downloadUrl": "https://github.com/dangelBorges/codice/releases/download/v0.20.0/Codice-0.20.0-win-x64.exe",
+  "notes": "Cuentas de usuario con login: el mentor crea las cuentas de sus estudiantes desde su panel y sigue su avance. El progreso se sincroniza por curso en la nube (preparado para múltiples cursos). El código de operador queda reemplazado por la cuenta."
 }

@@ -7,7 +7,7 @@ Guía para agentes de IA que trabajen en este repositorio. Asume que el lector n
 **Códice** es una plataforma RPG de aprendizaje de programación (Python), **100 % offline**, pensada para un solo estudiante (currículo de primer semestre de Ingeniería Informática). Se distribuye como aplicación de escritorio para Windows (Electron, exe portable) y también funciona como PWA instalable.
 
 - Narrativa actual: **«Proyecto Génesis»** — la IA **NEX** (con la memoria dañada) guía al estudiante; cada misión completada desbloquea fragmentos de historia en «Archivos de NEX».
-- Versión actual: **0.19.2** (ver sección «Versionado»: la versión vive en varios sitios a la vez).
+- Versión actual: **0.20.0** (ver sección «Versionado»: la versión vive en varios sitios a la vez).
 - **Idioma del proyecto: español.** Toda la interfaz, los comentarios del código, la documentación y los identificadores de contenido están en español. Escribe comentarios y textos nuevos en español, coherentes con el estilo existente (voz narrativa de NEX, tono cercano).
 
 ## 2. Estructura del repositorio
