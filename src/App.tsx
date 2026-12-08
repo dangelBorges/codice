@@ -7,6 +7,7 @@ import { ArchivosView } from '@/components/ArchivosView';
 import { LessonView } from '@/components/LessonView';
 import { TerminalView } from '@/components/TerminalView';
 import { ParentPanel } from '@/components/ParentPanel';
+import { LoginView } from '@/components/LoginView';
 import { TallerView } from '@/components/taller/TallerView';
 import { Onboarding } from '@/components/Onboarding';
 import { ProfilePanel } from '@/components/ProfilePanel';
@@ -21,12 +22,20 @@ import { useProfile } from '@/store/profile';
 import { buildCtx, evaluateAchievements } from '@/lib/achievements';
 import { useUpdate } from '@/store/update';
 import { useSync } from '@/store/sync';
+import { useAuth } from '@/store/auth';
+import { Loader2 } from 'lucide-react';
 
 export default function App() {
   const [view, setView] = useState<ViewName | 'lesson'>('map');
   const [activeMission, setActiveMission] = useState<Mission | null>(null);
   const [profileOpen, setProfileOpen] = useState(false);
   const seenIntro = useProfile((s) => s.seenIntro);
+  const authStatus = useAuth((s) => s.status);
+
+  // Sesión: restaurar al abrir (el login es obligatorio)
+  useEffect(() => {
+    void useAuth.getState().init();
+  }, []);
 
   useEffect(() => {
     startAmbient();
@@ -127,6 +136,34 @@ export default function App() {
     root.classList.toggle('codice-nofx', nofx);
     return () => root.classList.remove('codice-nofx');
   }, [nofx]);
+
+  // Login obligatorio: sin sesión no hay Códice. El fondo animado se
+  // mantiene para que la pantalla de acceso respire el mismo ambiente.
+  if (authStatus !== 'authenticated') {
+    return (
+      <div className="min-h-dvh bg-background text-foreground">
+        {!nofx && (
+          <>
+            <BackgroundFX />
+            <Particles />
+          </>
+        )}
+        {authStatus === 'loading' ? (
+          <div className="relative z-[1] flex min-h-dvh items-center justify-center" role="status" aria-label="Restaurando sesión">
+            <Loader2 className="h-7 w-7 animate-spin text-[var(--cian)]" aria-hidden="true" />
+          </div>
+        ) : (
+          <LoginView />
+        )}
+        <Toaster
+          theme="dark"
+          toastOptions={{
+            style: { background: '#0C2230', border: '1px solid rgba(0, 217, 245, 0.38)', color: '#DCEAF0' },
+          }}
+        />
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-dvh bg-background text-foreground">

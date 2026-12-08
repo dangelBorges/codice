@@ -15,6 +15,8 @@ interface ProfileState {
   completeIntro: (name: string, avatarId: string) => void;
   updateProfile: (name: string, avatarId: string) => void;
   unlock: (ids: string[]) => void;
+  /** Estado de fábrica (al cambiar de estudiante en el equipo). */
+  resetProfile: () => void;
 }
 
 export const useProfile = create<ProfileState>()(
@@ -38,6 +40,15 @@ export const useProfile = create<ProfileState>()(
 
       unlock: (ids) =>
         set((s) => ({ achievements: [...new Set([...s.achievements, ...ids])] })),
+
+      resetProfile: () =>
+        set({
+          name: '',
+          avatarId: 'nucleo',
+          createdAt: null,
+          seenIntro: false,
+          achievements: [],
+        }),
     }),
     { name: 'codice-profile' }
   )

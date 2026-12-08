@@ -39,6 +39,8 @@ interface ProgressState {
   registerRun: () => void;
   touchStreak: () => void;
   exportReport: () => void;
+  /** Estado de fábrica (al cambiar de estudiante en el equipo). */
+  resetProgress: () => void;
 }
 
 export const useProgress = create<ProgressState>()(
@@ -63,6 +65,16 @@ export const useProgress = create<ProgressState>()(
       },
 
       registerRun: () => set((s) => ({ totalRuns: s.totalRuns + 1 })),
+
+      resetProgress: () =>
+        set({
+          xp: 0,
+          completedLessons: [],
+          streakDays: 0,
+          lastActiveDay: null,
+          totalRuns: 0,
+          startedAt: null,
+        }),
 
       completeLesson: (lessonId, xp) => {
         const { completedLessons } = get();
