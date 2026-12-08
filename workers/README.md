@@ -11,7 +11,7 @@ Códice hará unas pocas al día por jugador).
 2. Instala Wrangler en cualquier PC con internet:
 
    ```bash
-   npm install -g wrangler
+   pnpm add -g wrangler
    wrangler login
    ```
 
@@ -36,7 +36,7 @@ Códice hará unas pocas al día por jugador).
 5. Di a Códice dónde está el servidor — **cualquiera** de estas dos vías:
 
    - Permanente (recomendada): edita `src/lib/appMeta.ts` y pon la URL en
-     `SYNC_API_URLS`, luego recompila (`npm run build` + electron-builder).
+     `SYNC_API_URLS`, luego recompila (`pnpm build` + electron-builder).
    - En caliente (sin recompilar): en la app, abre la consola de
      desarrollo y ejecuta
      `localStorage.setItem('codice-sync-url', 'https://codice-sync.TU-CUENTA.workers.dev')`

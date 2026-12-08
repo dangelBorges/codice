@@ -19,7 +19,7 @@ Guía para agentes de IA que trabajen en este repositorio. Asume que el lector n
 ├── scripts/                gen-content-pack.mjs (prebuild)
 ├── workers/                Servidor de sincronización (Cloudflare Worker + KV)
 ├── build/icon.png          Recurso de empaquetado
-├── package.json            Scripts npm y configuración de electron-builder
+├── package.json            Scripts y configuración de electron-builder
 ├── propuesta-visual/       Propuesta de identidad visual en HTML/CSS estático
 │   │                       (referencia de diseño, no forma parte de la app)
 │   └── capturas/           Capturas de referencia del diseño (mapa, taller, HUD)
@@ -56,16 +56,16 @@ El proyecto vive directamente en la raíz del repositorio (antes estaba anidado 
 
 ## 4. Comandos
 
-Node 20 recomendado (ver `info.md`).
+Node 20 recomendado (ver `info.md`). El gestor de paquetes es **pnpm** (fijado en el campo `packageManager` de `package.json`; los scripts de build de dependencias —electron, esbuild— se aprueban en `pnpm-workspace.yaml` → `allowBuilds`).
 
 ```bash
-npm install            # instalar dependencias
-npm run dev            # servidor de desarrollo Vite (puerto 3000)
-npm run build          # prebuild (genera pack de contenido) + tsc -b + vite build → dist/
-npm run lint           # ESLint (flat config: js + typescript-eslint + react-hooks + react-refresh)
-npm run preview        # previsualizar el build
-npm run electron:dev   # lanzar Electron contra el último dist/ (requiere npm run build antes)
-npm run dist:win       # npm run build + electron-builder → exe portable Windows en release/
+pnpm install           # instalar dependencias
+pnpm dev               # servidor de desarrollo Vite (puerto 3000)
+pnpm build             # prebuild (genera pack de contenido) + tsc -b + vite build → dist/
+pnpm lint              # ESLint (flat config: js + typescript-eslint + react-hooks + react-refresh)
+pnpm preview           # previsualizar el build
+pnpm electron:dev      # lanzar Electron contra el último dist/ (requiere pnpm build antes)
+pnpm dist:win          # pnpm build + electron-builder → exe portable Windows en release/
 ```
 
 El hook `prebuild` ejecuta `scripts/gen-content-pack.mjs`: compila `src/content/mundo1.ts` con esbuild y escribe `public/content/pack.json` + `manifest.json` (con `CONTENT_VERSION` y la versión de la app). Esos archivos se copian a `dist/content/` y pueden publicarse en un hosting estático para actualizar el contenido sin reinstalar el exe.
@@ -74,9 +74,9 @@ El hook `prebuild` ejecuta `scripts/gen-content-pack.mjs`: compila `src/content/
 
 **No hay suite de tests automatizados.** La verificación estándar es:
 
-1. `npm run build` — `tsc -b` en modo estricto (`noUnusedLocals`, `noUnusedParameters`, etc.) debe pasar sin errores.
-2. `npm run lint` — sin errores.
-3. Prueba manual en `npm run dev` y/o `npm run electron:dev`: recorrer la vista afectada, ejecutar código Python real en una lección de tipo `code` (la salida se compara normalizada contra `expectedOutput`) y comprobar que el progreso persiste tras recargar.
+1. `pnpm build` — `tsc -b` en modo estricto (`noUnusedLocals`, `noUnusedParameters`, etc.) debe pasar sin errores.
+2. `pnpm lint` — sin errores.
+3. Prueba manual en `pnpm dev` y/o `pnpm electron:dev`: recorrer la vista afectada, ejecutar código Python real en una lección de tipo `code` (la salida se compara normalizada contra `expectedOutput`) y comprobar que el progreso persiste tras recargar.
 
 No crees archivos de test ni scaffolding de pruebas: el proyecto no los tiene y no se piden por defecto.
 
@@ -100,7 +100,7 @@ Al publicar una versión hay que mantener **tres sitios sincronizados**:
 
 Despliegue:
 
-- **App de escritorio**: `npm run dist:win` genera `Codice-<versión>-win-x64.exe` portable (electron-builder, salida en `release/`). El exe final se copia a la raíz del repo.
+- **App de escritorio**: `pnpm dist:win` genera `Codice-<versión>-win-x64.exe` portable (electron-builder, salida en `release/`). El exe final se copia a la raíz del repo.
 - **Contenido**: subir `dist/content/` a un hosting estático y apuntar `CONTENT_UPDATE_URLS` (o `localStorage 'codice-update-url'`) al `manifest.json`. La app lo descarga con internet y lo aplica al reiniciar; si el pack está corrupto se descarta y vuelve al contenido integrado (`content/validate.ts`).
 - **Sincronización en la nube** (opcional, gratis): Cloudflare Worker + KV en `workers/`. Despliegue con `wrangler` según `workers/README.md`; la URL se configura en `SYNC_API_URLS` o en caliente.
 
