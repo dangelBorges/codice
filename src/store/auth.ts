@@ -20,6 +20,8 @@ interface AuthState {
   username: string;
   displayName: string;
   role: Role | null;
+  /** Curso del estudiante (su primera inscripción); null en mentores. */
+  courseId: string | null;
   /** init ya se ejecutó (evita parpadeos al re-montar) */
   ready: boolean;
 
@@ -63,12 +65,25 @@ async function cargarPerfil(userId: string): Promise<{ username: string; display
   return { username: data.username, displayName: data.display_name, role: data.role as Role };
 }
 
+/** Primera inscripción del estudiante (hoy hay un solo curso activo). */
+async function cargarCurso(userId: string): Promise<string | null> {
+  const { data } = await supabase
+    .from('enrollments')
+    .select('course_id')
+    .eq('student_id', userId)
+    .order('enrolled_at', { ascending: true })
+    .limit(1)
+    .maybeSingle();
+  return data?.course_id ?? null;
+}
+
 export const useAuth = create<AuthState>()((set, get) => ({
   status: 'loading',
   userId: null,
   username: '',
   displayName: '',
   role: null,
+  courseId: null,
   ready: false,
 
   init: async () => {
@@ -80,7 +95,8 @@ export const useAuth = create<AuthState>()((set, get) => ({
       const perfil = await cargarPerfil(session.user.id);
       if (perfil) {
         await prepararEquipoPara(session.user.id, perfil.role);
-        set({ status: 'authenticated', userId: session.user.id, ...perfil });
+        const courseId = perfil.role === 'student' ? await cargarCurso(session.user.id) : null;
+        set({ status: 'authenticated', userId: session.user.id, courseId, ...perfil });
       } else {
         // sesión válida pero sin perfil (cuenta a medio crear): fuera
         await supabase.auth.signOut();
@@ -93,7 +109,7 @@ export const useAuth = create<AuthState>()((set, get) => ({
     // reaccionar a cierres de sesión (revocación, otra pestaña)
     supabase.auth.onAuthStateChange((event) => {
       if (event === 'SIGNED_OUT') {
-        set({ status: 'anonymous', userId: null, username: '', displayName: '', role: null });
+        set({ status: 'anonymous', userId: null, username: '', displayName: '', role: null, courseId: null });
       }
     });
   },
@@ -112,12 +128,13 @@ export const useAuth = create<AuthState>()((set, get) => ({
       return 'Tu cuenta no tiene perfil todavía. Avísale a tu mentor.';
     }
     await prepararEquipoPara(data.user.id, perfil.role);
-    set({ status: 'authenticated', userId: data.user.id, ...perfil });
+    const courseId = perfil.role === 'student' ? await cargarCurso(data.user.id) : null;
+    set({ status: 'authenticated', userId: data.user.id, courseId, ...perfil });
     return null;
   },
 
   signOut: async () => {
     await supabase.auth.signOut();
-    set({ status: 'anonymous', userId: null, username: '', displayName: '', role: null });
+    set({ status: 'anonymous', userId: null, username: '', displayName: '', role: null, courseId: null });
   },
 }));

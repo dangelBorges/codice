@@ -64,20 +64,22 @@ export default function App() {
     };
   }, []);
 
-  // Sincronización del progreso en la nube (solo si el equipo está vinculado):
-  // al abrir con internet, al recuperar conexión, y en segundo plano un
+  // Sincronización del progreso en la nube (estudiantes con sesión):
+  // al entrar con internet, al recuperar conexión, y en segundo plano un
   // minuto después de cualquier avance. Todo silencioso: nunca interrumpe.
   useEffect(() => {
+    if (authStatus !== 'authenticated') return;
     const silentSync = () => {
-      const s = useSync.getState();
-      if (s.linked && navigator.onLine) void s.syncNow(true);
+      if (useAuth.getState().role === 'student' && navigator.onLine) {
+        void useSync.getState().syncNow(true);
+      }
     };
     const t = setTimeout(silentSync, 6000);
     window.addEventListener('online', silentSync);
 
     let debounce: ReturnType<typeof setTimeout> | null = null;
     const un = useProgress.subscribe(() => {
-      if (!useSync.getState().linked) return;
+      if (useAuth.getState().role !== 'student') return;
       if (debounce) clearTimeout(debounce);
       debounce = setTimeout(silentSync, 60_000);
     });
@@ -88,7 +90,7 @@ export default function App() {
       window.removeEventListener('online', silentSync);
       un();
     };
-  }, []);
+  }, [authStatus]);
 
   // Vigilante de logros: reacciona a cualquier cambio de progreso o de perfil.
   useEffect(() => {

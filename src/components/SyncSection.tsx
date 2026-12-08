@@ -1,28 +1,26 @@
 import { useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import {
-  CloudUpload, Copy, Check, KeyRound, Link2, Link2Off, Loader2,
-  QrCode, RotateCcw, ShieldCheck, WifiOff, CircleAlert,
+  CloudUpload, Copy, Check, Loader2, LogOut, QrCode, RotateCcw,
+  ShieldCheck, WifiOff, CircleAlert,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { useSync } from '@/store/sync';
-import { useProfile } from '@/store/profile';
-import { normalizeSyncCode, mergeAndApply, buildPayload } from '@/lib/syncProtocol';
+import { useAuth } from '@/store/auth';
+import { mergeAndApply, buildPayload } from '@/lib/syncProtocol';
 import { encodeBackup, decodeBackup } from '@/lib/backupCode';
 import { playSound } from '@/lib/sound';
 
 /**
- * Sección del perfil: sincronización en la nube (código de operador)
- * y copia de seguridad offline (QR / código para copiar).
+ * Sección del perfil: cuenta (sesión) y sincronización del progreso en
+ * la nube, más la copia de seguridad offline (QR / código para copiar).
+ * Los mentores no guardan progreso: solo ven su sesión.
  */
 export function SyncSection() {
-  const { linked, code, status, lastSyncedAt, link, unlink, syncNow } = useSync();
+  const { status, lastSyncedAt, syncNow } = useSync();
   const deviceId = useSync((s) => s.deviceId);
-  const seenIntro = useProfile((s) => s.seenIntro);
+  const { username, displayName, role, signOut } = useAuth();
 
-  const [showLinkInput, setShowLinkInput] = useState(false);
-  const [linkDraft, setLinkDraft] = useState('');
-  const [copied, setCopied] = useState(false);
   const [qrOpen, setQrOpen] = useState(false);
   const [restoreOpen, setRestoreOpen] = useState(false);
   const [restoreDraft, setRestoreDraft] = useState('');
@@ -35,7 +33,7 @@ export function SyncSection() {
     const ok = await syncNow(false);
     if (ok) {
       playSound('success');
-      toast.success('Progreso sincronizado', { description: 'Tu código de operador ya guarda todo tu avance.' });
+      toast.success('Progreso sincronizado', { description: 'Tu avance ya está guardado en tu cuenta.' });
     } else {
       const st = useSync.getState();
       if (st.status === 'offline') {
@@ -46,29 +44,10 @@ export function SyncSection() {
     }
   };
 
-  const copyCode = async (text: string, what: string) => {
-    try {
-      await navigator.clipboard.writeText(text);
-      setCopied(true);
-      playSound('blip');
-      toast.success(`${what} copiado`);
-      setTimeout(() => setCopied(false), 2000);
-    } catch {
-      toast.error('No se pudo copiar');
-    }
-  };
-
-  const adoptCode = () => {
-    const c = normalizeSyncCode(linkDraft);
-    if (!c) {
-      toast.error('Código no válido', { description: 'Debe tener el formato XXXX-XXXX-XXXX.' });
-      return;
-    }
-    link(c);
-    setShowLinkInput(false);
-    setLinkDraft('');
-    playSound('success');
-    toast.success('Código vinculado', { description: 'Pulsa «Sincronizar ahora» para recuperar el progreso.' });
+  const cerrarSesion = async () => {
+    playSound('click');
+    await signOut();
+    toast('Sesión cerrada', { description: 'Tu progreso queda guardado en este equipo y en tu cuenta.' });
   };
 
   const doRestore = async () => {
@@ -89,150 +68,103 @@ export function SyncSection() {
   return (
     <div className="mt-7">
       <p className="font-code text-[10px] uppercase tracking-[0.3em] text-[var(--ambar)]">
-        ▸ Sincronización y respaldo
+        ▸ Cuenta y sincronización
       </p>
 
       <div className="mt-3 border border-[var(--linea)] bg-[#050E15] px-4 py-4">
-        {/* ------- nube ------- */}
-        {!linked ? (
-          <div>
-            <p className="text-[13px] leading-relaxed text-muted-foreground">
-              Vincula este equipo con un <strong className="text-foreground">código de operador</strong> para
-              guardar el progreso en la nube cuando haya internet y recuperarlo en cualquier PC.
-              Sin cuentas ni correos: el código es la llave.
-            </p>
-            <div className="mt-3 flex flex-wrap items-center gap-2.5">
-              <button
-                onClick={() => {
-                  const c = link();
-                  playSound('success');
-                  toast.success('Código de operador creado', { description: `${c} — guárdalo bien.` });
-                }}
-                disabled={!seenIntro}
-                className="btn-hud btn--primary"
-              >
-                <KeyRound className="h-3.5 w-3.5" aria-hidden="true" />
-                Crear mi código
-              </button>
-              <button onClick={() => setShowLinkInput((v) => !v)} className="btn-hud btn--ghost">
-                <Link2 className="h-3.5 w-3.5" aria-hidden="true" />
-                Ya tengo un código
-              </button>
-            </div>
-            <AnimatePresence>
-              {showLinkInput && (
-                <motion.div
-                  initial={{ opacity: 0, height: 0 }}
-                  animate={{ opacity: 1, height: 'auto' }}
-                  exit={{ opacity: 0, height: 0 }}
-                  className="overflow-hidden"
-                >
-                  <div className="mt-3 flex items-center gap-2.5">
-                    <input
-                      value={linkDraft}
-                      onChange={(e) => setLinkDraft(e.target.value)}
-                      placeholder="XXXX-XXXX-XXXX"
-                      autoComplete="off"
-                      spellCheck={false}
-                      aria-label="Código de operador existente"
-                      className="min-w-0 flex-1 border border-[var(--linea)] bg-transparent px-3.5 py-2 font-code text-sm tracking-[0.15em] text-foreground placeholder:text-muted-foreground/50 focus:border-[var(--cian)] focus:outline-none"
-                    />
-                    <button onClick={adoptCode} className="btn-hud btn--primary shrink-0">
-                      Vincular
-                    </button>
-                  </div>
-                </motion.div>
-              )}
-            </AnimatePresence>
-          </div>
-        ) : (
-          <div>
-            <div className="flex flex-wrap items-center gap-3">
-              <ShieldCheck className="h-4 w-4 shrink-0 text-[var(--cian)]" aria-hidden="true" />
-              <span className="font-code text-sm tracking-[0.2em] text-foreground">{code}</span>
-              <button
-                onClick={() => code && copyCode(code, 'Código de operador')}
-                className="btn-hud btn--ghost !px-2.5 !py-1.5"
-                title="Copiar código de operador"
-                aria-label="Copiar código de operador"
-              >
-                {copied ? <Check className="h-3.5 w-3.5" aria-hidden="true" /> : <Copy className="h-3.5 w-3.5" aria-hidden="true" />}
-              </button>
-              <span className="ml-auto flex items-center gap-1.5 font-code text-[10px] uppercase tracking-[0.15em] text-muted-foreground">
-                {status === 'syncing' && <><Loader2 className="h-3 w-3 animate-spin" aria-hidden="true" /> Sincronizando…</>}
-                {status === 'offline' && <><WifiOff className="h-3 w-3" aria-hidden="true" /> Sin conexión</>}
-                {status === 'error' && <><CircleAlert className="h-3 w-3 text-[var(--ambar)]" aria-hidden="true" /> Error</>}
-                {status === 'ok' && <><Check className="h-3 w-3 text-[var(--cian)]" aria-hidden="true" /> Al día</>}
-                {status === 'idle' && lastSyncedAt && <>Última: {new Date(lastSyncedAt).toLocaleString('es', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</>}
-              </span>
-            </div>
+        {/* ------- cuenta ------- */}
+        <div className="flex flex-wrap items-center gap-3">
+          <ShieldCheck className="h-4 w-4 shrink-0 text-[var(--cian)]" aria-hidden="true" />
+          <span className="text-sm text-foreground">
+            {displayName || username}
+            <span className="ml-2 font-code text-[11px] tracking-[0.15em] text-muted-foreground">@{username}</span>
+            <span className="ml-2 font-code text-[10px] uppercase tracking-[0.2em] text-[var(--ambar)]">
+              {role === 'mentor' ? 'mentor' : 'estudiante'}
+            </span>
+          </span>
+          <span className="ml-auto flex items-center gap-1.5 font-code text-[10px] uppercase tracking-[0.15em] text-muted-foreground">
+            {status === 'syncing' && <><Loader2 className="h-3 w-3 animate-spin" aria-hidden="true" /> Sincronizando…</>}
+            {status === 'offline' && <><WifiOff className="h-3 w-3" aria-hidden="true" /> Sin conexión</>}
+            {status === 'error' && <><CircleAlert className="h-3 w-3 text-[var(--ambar)]" aria-hidden="true" /> Error</>}
+            {status === 'ok' && <><Check className="h-3 w-3 text-[var(--cian)]" aria-hidden="true" /> Al día</>}
+            {status === 'idle' && lastSyncedAt && <>Última: {new Date(lastSyncedAt).toLocaleString('es', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</>}
+          </span>
+        </div>
+
+        {role === 'student' ? (
+          <>
             <p className="mt-2 text-[12px] leading-relaxed text-muted-foreground">
-              Guarda este código: es la única llave de tu progreso en la nube. Códice sincroniza
-              solo al abrirse con internet; también puedes forzarlo:
+              Tu progreso se guarda en tu cuenta al abrir Códice con internet; también puedes forzarlo:
             </p>
             <div className="mt-3 flex flex-wrap items-center gap-2.5">
               <button onClick={doSync} disabled={busySync} className="btn-hud btn--primary">
                 {busySync ? <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" /> : <CloudUpload className="h-3.5 w-3.5" aria-hidden="true" />}
                 Sincronizar ahora
               </button>
-              <button
-                onClick={() => {
-                  unlink();
-                  playSound('click');
-                  toast('Equipo desvinculado', { description: 'El progreso local no se tocó; la nube conserva la última copia.' });
-                }}
-                className="btn-hud btn--ghost"
-              >
-                <Link2Off className="h-3.5 w-3.5" aria-hidden="true" />
-                Desvincular
+              <button onClick={() => void cerrarSesion()} className="btn-hud btn--ghost">
+                <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
+                Cerrar sesión
               </button>
             </div>
+          </>
+        ) : (
+          <div className="mt-3 flex flex-wrap items-center gap-2.5">
+            <p className="w-full text-[12px] leading-relaxed text-muted-foreground">
+              Las cuentas de mentor no guardan progreso de juego; gestiona a tus
+              estudiantes desde el panel del mentor.
+            </p>
+            <button onClick={() => void cerrarSesion()} className="btn-hud btn--ghost">
+              <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
+              Cerrar sesión
+            </button>
           </div>
         )}
 
-        {/* ------- respaldo offline ------- */}
-        <div className="mt-4 border-t border-[var(--linea)] pt-4">
-          <p className="text-[12px] leading-relaxed text-muted-foreground">
-            <strong className="text-foreground">Sin internet:</strong> lleva tu progreso a otra PC con un
-            código QR (escanéalo con el móvil) o copiando el código de respaldo.
-          </p>
-          <div className="mt-3 flex flex-wrap items-center gap-2.5">
-            <button onClick={() => setQrOpen(true)} className="btn-hud btn--ghost">
-              <QrCode className="h-3.5 w-3.5" aria-hidden="true" />
-              Mostrar QR
-            </button>
-            <button onClick={() => setRestoreOpen((v) => !v)} className="btn-hud btn--ghost">
-              <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
-              Restaurar desde código
-            </button>
+        {/* ------- respaldo offline (solo estudiantes) ------- */}
+        {role === 'student' && (
+          <div className="mt-4 border-t border-[var(--linea)] pt-4">
+            <p className="text-[12px] leading-relaxed text-muted-foreground">
+              <strong className="text-foreground">Sin internet:</strong> lleva tu progreso a otra PC con un
+              código QR (escanéalo con el móvil) o copiando el código de respaldo.
+            </p>
+            <div className="mt-3 flex flex-wrap items-center gap-2.5">
+              <button onClick={() => setQrOpen(true)} className="btn-hud btn--ghost">
+                <QrCode className="h-3.5 w-3.5" aria-hidden="true" />
+                Mostrar QR
+              </button>
+              <button onClick={() => setRestoreOpen((v) => !v)} className="btn-hud btn--ghost">
+                <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+                Restaurar desde código
+              </button>
+            </div>
+            <AnimatePresence>
+              {restoreOpen && (
+                <motion.div
+                  initial={{ opacity: 0, height: 0 }}
+                  animate={{ opacity: 1, height: 'auto' }}
+                  exit={{ opacity: 0, height: 0 }}
+                  className="overflow-hidden"
+                >
+                  <textarea
+                    value={restoreDraft}
+                    onChange={(e) => setRestoreDraft(e.target.value)}
+                    placeholder="Pega aquí el código CODO1.…"
+                    rows={3}
+                    spellCheck={false}
+                    aria-label="Código de respaldo"
+                    className="mt-3 w-full resize-none border border-[var(--linea)] bg-transparent px-3.5 py-2.5 font-code text-[11px] leading-relaxed text-foreground placeholder:text-muted-foreground/50 focus:border-[var(--cian)] focus:outline-none"
+                  />
+                  <div className="mt-2.5 flex justify-end">
+                    <button onClick={doRestore} disabled={busy || !restoreDraft.trim()} className="btn-hud btn--primary">
+                      {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" /> : <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />}
+                      Restaurar
+                    </button>
+                  </div>
+                </motion.div>
+              )}
+            </AnimatePresence>
           </div>
-          <AnimatePresence>
-            {restoreOpen && (
-              <motion.div
-                initial={{ opacity: 0, height: 0 }}
-                animate={{ opacity: 1, height: 'auto' }}
-                exit={{ opacity: 0, height: 0 }}
-                className="overflow-hidden"
-              >
-                <textarea
-                  value={restoreDraft}
-                  onChange={(e) => setRestoreDraft(e.target.value)}
-                  placeholder="Pega aquí el código CODO1.…"
-                  rows={3}
-                  spellCheck={false}
-                  aria-label="Código de respaldo"
-                  className="mt-3 w-full resize-none border border-[var(--linea)] bg-transparent px-3.5 py-2.5 font-code text-[11px] leading-relaxed text-foreground placeholder:text-muted-foreground/50 focus:border-[var(--cian)] focus:outline-none"
-                />
-                <div className="mt-2.5 flex justify-end">
-                  <button onClick={doRestore} disabled={busy || !restoreDraft.trim()} className="btn-hud btn--primary">
-                    {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" /> : <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />}
-                    Restaurar
-                  </button>
-                </div>
-              </motion.div>
-            )}
-          </AnimatePresence>
-        </div>
+        )}
       </div>
 
       <QrModal open={qrOpen} onClose={() => setQrOpen(false)} deviceId={deviceId} />

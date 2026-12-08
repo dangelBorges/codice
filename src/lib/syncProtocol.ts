@@ -119,22 +119,3 @@ export function mergeAndApply(remote: SyncPayload, deviceId: string): SyncPayloa
   useProfile.setState(merged.profile);
   return merged;
 }
-
-/** Alfabeto sin caracteres ambiguos (0/O, 1/I/L, U/V). */
-const CODE_ALPHABET = 'ABCDEFGHJKMNPQRSTWXYZ23456789';
-
-export function generateSyncCode(): string {
-  const bytes = new Uint8Array(12);
-  crypto.getRandomValues(bytes);
-  const chars = [...bytes].map((b) => CODE_ALPHABET[b % CODE_ALPHABET.length]);
-  return `${chars.slice(0, 4).join('')}-${chars.slice(4, 8).join('')}-${chars.slice(8, 12).join('')}`;
-}
-
-export const SYNC_CODE_RE = /^[A-Z2-9]{4}-[A-Z2-9]{4}-[A-Z2-9]{4}$/;
-
-export function normalizeSyncCode(input: string): string | null {
-  const clean = input.toUpperCase().replace(/[^A-Z0-9]/g, '');
-  if (clean.length !== 12) return null;
-  const code = `${clean.slice(0, 4)}-${clean.slice(4, 8)}-${clean.slice(8, 12)}`;
-  return SYNC_CODE_RE.test(code) ? code : null;
-}
