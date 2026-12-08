@@ -4,6 +4,7 @@ import { useProgress } from '@/store/progress';
 import { SceneBackdrop } from '@/components/hud/SceneBackdrop';
 import { sceneForZone } from '@/lib/scenes';
 import { motion } from 'motion/react';
+import { useEffect } from 'react';
 
 const cardVariants = {
   hidden: { opacity: 0, y: 18 },
@@ -183,6 +184,7 @@ function MissionCard({
   if (!clickable) {
     return (
       <motion.div
+        id={`mision-${mission.id}`}
         className={nodeClass}
         variants={cardVariants}
         custom={order}
@@ -197,6 +199,7 @@ function MissionCard({
   }
   return (
     <motion.button
+      id={`mision-${mission.id}`}
       onClick={() => onOpen(mission)}
       className={nodeClass}
       style={{ background: 'none', border: 'none', padding: 0, font: 'inherit', color: 'inherit' }}
@@ -230,6 +233,27 @@ const lockIcon = (
 
 export function WorldMap({ onOpenMission }: { onOpenMission: (m: Mission) => void }) {
   const statuses = useMissionStatuses();
+
+  // Al entrar al mapa, el foco va a la misión que el estudiante está
+  // haciendo (o a la primera disponible si aún no empieza ninguna).
+  useEffect(() => {
+    let foco: string | null = null;
+    for (const zone of mundo1.zones) {
+      for (const m of zone.missions) {
+        const st = statuses[m.id];
+        if (st === 'current') { foco = m.id; break; }
+        if (st === 'available' && !foco) foco = m.id;
+      }
+      if (foco && statuses[foco] === 'current') break;
+    }
+    if (!foco) return;
+    const t = setTimeout(() => {
+      document.getElementById(`mision-${foco}`)?.scrollIntoView({ block: 'center', behavior: 'auto' });
+    }, 80); // deja montar las tarjetas antes de centrar
+    return () => clearTimeout(t);
+    // Solo al montar: recentrar en cada cambio de estado sería mareante.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   // Índice global de misión para coordenadas SEC-XX y cálculo de la línea de flujo
   let missionCounter = 0;

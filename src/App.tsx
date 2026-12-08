@@ -128,6 +128,12 @@ export default function App() {
 
   const screenKey = view === 'lesson' && activeMission ? `lesson-${activeMission.id}` : view;
 
+  // Cada pantalla nueva arranca arriba. El mapa es la excepción: allí el
+  // foco lo gestiona WorldMap, centrando la misión en curso.
+  useEffect(() => {
+    if (view !== 'map') window.scrollTo(0, 0);
+  }, [view, screenKey]);
+
   /* Diagnóstico del temblor en WebViews Android: ?nofx=1 (o el interruptor
      del panel Mentor) desactiva TODOS los efectos visuales para biseccionar
      la causa en el dispositivo real */
