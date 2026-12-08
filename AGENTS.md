@@ -104,7 +104,13 @@ Despliegue:
 - **Contenido**: subir `dist/content/` a un hosting estático y apuntar `CONTENT_UPDATE_URLS` (o `localStorage 'codice-update-url'`) al `manifest.json`. La app lo descarga con internet y lo aplica al reiniciar; si el pack está corrupto se descarta y vuelve al contenido integrado (`content/validate.ts`).
 - **Sincronización en la nube** (opcional, gratis): Cloudflare Worker + KV en `workers/`. Despliegue con `wrangler` según `workers/README.md`; la URL se configura en `SYNC_API_URLS` o en caliente.
 
-## 8. Seguridad y privacidad
+## 8. Flujo de trabajo con git
+
+- **`dev` es la rama de desarrollo**: todo el trabajo se hace y se commitea aquí. Nunca se trabaja directamente sobre `main`.
+- **`main` es exclusivamente producción**: solo recibe merges desde `dev` al publicar una versión (con las tres versiones sincronizadas, ver sección 7).
+- Después de cada `git push origin main`, volver inmediatamente a `dev` (`git checkout dev`) para seguir desarrollando ahí.
+
+## 9. Seguridad y privacidad
 
 - Todo el dato del estudiante vive en localStorage del equipo; la única vía de salida es la sincronización opt-in y los códigos de respaldo/QR.
 - El **código de operador** (`XXXX-XXXX-XXXX`) es la única llave de sincronización: quien lo tenga puede leer y escribir el progreso. Tratarlo como contraseña; nunca registrarlo ni subirlo a ningún sitio.
