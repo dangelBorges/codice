@@ -1,4 +1,4 @@
-export const APP_VERSION = '0.20.0';
+export const APP_VERSION = '0.20.1';
 
 /**
  * URL base del hosting oficial (Vercel): de ahí salen version.json

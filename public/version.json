@@ -1,5 +1,5 @@
 {
-  "version": "0.20.0",
-  "downloadUrl": "https://github.com/dangelBorges/codice/releases/download/v0.20.0/Codice-0.20.0-win-x64.exe",
-  "notes": "Cuentas de usuario con login: el mentor crea las cuentas de sus estudiantes desde su panel y sigue su avance. El progreso se sincroniza por curso en la nube (preparado para múltiples cursos). El código de operador queda reemplazado por la cuenta."
+  "version": "0.20.1",
+  "downloadUrl": "https://github.com/dangelBorges/codice/releases/download/v0.20.1/Codice-0.20.1-win-x64.exe",
+  "notes": "Mejoras de navegación en móvil: botón «Ir al ejercicio» al terminar cada registro, scroll automático al cambiar de pantalla, el mapa centra tu misión en curso y el botón Siguiente siempre visible al responder."
 }
