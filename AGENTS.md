@@ -13,14 +13,13 @@ Guía para agentes de IA que trabajen en este repositorio. Asume que el lector n
 ## 2. Estructura del repositorio
 
 ```
-├── app/                    ← EL PROYECTO REAL (todo el código vive aquí)
-│   ├── electron/main.cjs   Proceso principal de Electron (CommonJS)
-│   ├── src/                Código fuente React/TypeScript
-│   ├── public/             Estáticos: pyodide/, fonts/, icons/, content/
-│   ├── scripts/            gen-content-pack.mjs (prebuild)
-│   ├── workers/            Servidor de sincronización (Cloudflare Worker + KV)
-│   ├── build/icon.png      Recurso de empaquetado
-│   └── package.json        Scripts npm y configuración de electron-builder
+├── electron/main.cjs       Proceso principal de Electron (CommonJS)
+├── src/                    Código fuente React/TypeScript
+├── public/                 Estáticos: pyodide/, fonts/, icons/, content/
+├── scripts/                gen-content-pack.mjs (prebuild)
+├── workers/                Servidor de sincronización (Cloudflare Worker + KV)
+├── build/icon.png          Recurso de empaquetado
+├── package.json            Scripts npm y configuración de electron-builder
 ├── propuesta-visual/       Propuesta de identidad visual en HTML/CSS estático
 │   │                       (referencia de diseño, no forma parte de la app)
 │   └── capturas/           Capturas de referencia del diseño (mapa, taller, HUD)
@@ -30,7 +29,9 @@ Guía para agentes de IA que trabajen en este repositorio. Asume que el lector n
                             (se publica en el hosting junto al exe)
 ```
 
-### Dentro de `app/src/`
+El proyecto vive directamente en la raíz del repositorio (antes estaba anidado en `app/`).
+
+### Dentro de `src/`
 
 | Ruta | Contenido |
 |---|---|
@@ -53,9 +54,9 @@ Guía para agentes de IA que trabajen en este repositorio. Asume que el lector n
 - **Monaco Editor** para escribir código; **xterm.js** para el REPL de la Terminal.
 - **Tailwind CSS v3 + shadcn/ui** (Radix UI), `motion` (animaciones), `sonner` (toasts), `howler` (sonido), `@tsparticles` (partículas), `zustand` (estado), `qrcode` (respaldos QR), `vite-plugin-pwa` (Workbox precachea TODO, incluido el runtime de Python, con límite de 16 MB por archivo).
 
-## 4. Comandos (ejecutar dentro de `app/`)
+## 4. Comandos
 
-Node 20 recomendado (ver `app/info.md`).
+Node 20 recomendado (ver `info.md`).
 
 ```bash
 npm install            # instalar dependencias
@@ -93,15 +94,15 @@ No crees archivos de test ni scaffolding de pruebas: el proyecto no los tiene y 
 
 Al publicar una versión hay que mantener **tres sitios sincronizados**:
 
-1. `app/package.json` → `version` (de ahí salen el nombre del exe y el manifiesto de contenido).
-2. `app/src/lib/appMeta.ts` → `APP_VERSION` (la usa la app para comparar con el `version.json` remoto).
+1. `package.json` → `version` (de ahí salen el nombre del exe y el manifiesto de contenido).
+2. `src/lib/appMeta.ts` → `APP_VERSION` (la usa la app para comparar con el `version.json` remoto).
 3. `version.json` de la raíz → `{ version, downloadUrl, notes }` que se publica en el hosting junto al exe (la app lo consulta para avisar de nuevas versiones).
 
 Despliegue:
 
-- **App de escritorio**: `npm run dist:win` genera `Codice-<versión>-win-x64.exe` portable (electron-builder, salida en `app/release/`). El exe final se copia a la raíz del repo.
+- **App de escritorio**: `npm run dist:win` genera `Codice-<versión>-win-x64.exe` portable (electron-builder, salida en `release/`). El exe final se copia a la raíz del repo.
 - **Contenido**: subir `dist/content/` a un hosting estático y apuntar `CONTENT_UPDATE_URLS` (o `localStorage 'codice-update-url'`) al `manifest.json`. La app lo descarga con internet y lo aplica al reiniciar; si el pack está corrupto se descarta y vuelve al contenido integrado (`content/validate.ts`).
-- **Sincronización en la nube** (opcional, gratis): Cloudflare Worker + KV en `app/workers/`. Despliegue con `wrangler` según `app/workers/README.md`; la URL se configura en `SYNC_API_URLS` o en caliente.
+- **Sincronización en la nube** (opcional, gratis): Cloudflare Worker + KV en `workers/`. Despliegue con `wrangler` según `workers/README.md`; la URL se configura en `SYNC_API_URLS` o en caliente.
 
 ## 8. Seguridad y privacidad
 
