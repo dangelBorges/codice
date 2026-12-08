@@ -3,7 +3,7 @@ import { Download, Flame, GraduationCap, Trophy, Zap, RefreshCw, ExternalLink } 
 import { mundo1 } from '@/content/registry';
 import { allLessons } from '@/content/types';
 import { useProgress, levelFromXp } from '@/store/progress';
-import { APP_VERSION, checkForUpdate, compareVersions, type RemoteVersion } from '@/lib/appMeta';
+import { APP_VERSION, APP_UPDATE_URL, checkForUpdate, compareVersions, type RemoteVersion } from '@/lib/appMeta';
 import { flagOn, setFlag } from '@/lib/devFlags';
 
 /** Panel del padre: progreso del estudiante y exportación del reporte. */
@@ -90,7 +90,7 @@ export function ParentPanel() {
 
 /** Comprobación de actualizaciones: el padre publica version.json en su hosting. */
 function UpdateSection() {
-  const [baseUrl, setBaseUrl] = useState(() => localStorage.getItem('codice-update-url') ?? '');
+  const [baseUrl, setBaseUrl] = useState(() => localStorage.getItem('codice-update-url') ?? APP_UPDATE_URL);
   const [state, setState] = useState<
     | { kind: 'idle' }
     | { kind: 'checking' }

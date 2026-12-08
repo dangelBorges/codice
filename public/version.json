@@ -1,6 +1,5 @@
 {
-  "version": "0.6.0",
-  "name": "Códice — Proyecto Génesis",
-  "notes": "Capa 3: escenarios WebP por sector con parallax (scroll + puntero) hecho a mano, partículas ambientales en canvas nativo, respeta prefers-reduced-motion. Sin librerías externas ni cambios de lógica.",
-  "downloadUrl": "REEMPLAZAR_CON_URL_DE_DESCARGA_DEL_EXE"
+  "version": "0.19.2",
+  "downloadUrl": "https://github.com/dangelBorges/codice/releases/download/v0.19.2/Codice-0.19.2-win-x64.exe",
+  "notes": "Sincronización en la nube con Supabase (multi-estudiante): el código de operador guarda el progreso y lo recupera en cualquier PC. Contenido actualizable sin reinstalar desde codice-ten.vercel.app."
 }

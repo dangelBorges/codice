@@ -23,10 +23,8 @@ Guía para agentes de IA que trabajen en este repositorio. Asume que el lector n
 ├── propuesta-visual/       Propuesta de identidad visual en HTML/CSS estático
 │   │                       (referencia de diseño, no forma parte de la app)
 │   └── capturas/           Capturas de referencia del diseño (mapa, taller, HUD)
-├── Codice-*-Windows-64bit.exe  Último exe portable publicado (se copia a la raíz
-│                           al liberar una versión, junto a version.json)
-└── version.json            Manifiesto de versión para actualización de la app
-                            (se publica en el hosting junto al exe)
+└── Codice-*-win-x64.exe    Último exe portable publicado (copia local; se distribuye
+                            como asset del GitHub Release, no por git)
 ```
 
 El proyecto vive directamente en la raíz del repositorio (antes estaba anidado en `app/`).
@@ -84,7 +82,7 @@ No crees archivos de test ni scaffolding de pruebas: el proyecto no los tiene y 
 
 - **Contenido como datos**: para añadir o cambiar lecciones se edita `src/content/mundo1.ts` respetando el modelo de `src/content/types.ts` (`World → Zone → Mission → Lesson → Block[]/Exercise[]`). Tipos de ejercicio: `quiz`, `code` (salida exacta esperada, con `stdin` opcional para `input()`) e `input` (respuestas aceptadas normalizadas). Incrementa `CONTENT_VERSION` al cambiar el contenido para que los clientes descarguen el pack nuevo.
 - **Estado**: siempre zustand con `persist`; las claves de localStorage llevan prefijo `codice-` (`codice-progress`, `codice-profile`, `codice-sync`, `codice-content-pack`, `codice-update-url`, `codice-sync-url`, `codice-sync-key`, `codice-diag`, `codice-nofx`…).
-- **Configuración en caliente**: la sincronización (Supabase) viene configurada de fábrica en `lib/appMeta.ts` (`SUPABASE_URL` + `SUPABASE_PUBLISHABLE_KEY`, públicas por diseño) y se puede apuntar a otro proyecto sin recompilar vía localStorage. `CONTENT_UPDATE_URLS` sí viene vacía de fábrica.
+- **Configuración en caliente**: la sincronización (Supabase) y las actualizaciones (contenido y aviso de versión) vienen configuradas de fábrica en `lib/appMeta.ts` (`SUPABASE_URL` + `SUPABASE_PUBLISHABLE_KEY`, públicas por diseño; `APP_UPDATE_URL` + `CONTENT_UPDATE_URLS` apuntando a Vercel) y se pueden sobrescribir sin recompilar vía localStorage.
 - **Offline primero**: nada puede depender de red para funcionar. Todo recurso nuevo debe quedar precacheado por el PWA (extensiones cubiertas en `vite.config.ts` → `globPatterns`).
 - **Fusiones monótonas**: cualquier dato sincronizable sigue el protocolo de `lib/syncProtocol.ts` (unión de lecciones/logros, máximo de XP/racha, timestamps para nombre/avatar) para que dos PCs nunca se pisen el progreso.
 - Comentarios en español, estilo sobrio, explicando el *porqué* (ver los existentes). TypeScript estricto; respeta las reglas de `tsconfig.app.json` (`erasableSyntaxOnly`, `verbatimModuleSyntax`…).
@@ -96,12 +94,13 @@ Al publicar una versión hay que mantener **tres sitios sincronizados**:
 
 1. `package.json` → `version` (de ahí salen el nombre del exe y el manifiesto de contenido).
 2. `src/lib/appMeta.ts` → `APP_VERSION` (la usa la app para comparar con el `version.json` remoto).
-3. `version.json` de la raíz → `{ version, downloadUrl, notes }` que se publica en el hosting junto al exe (la app lo consulta para avisar de nuevas versiones).
+3. `public/version.json` → `{ version, downloadUrl, notes }`; se despliega con la web y la app lo consulta en `APP_UPDATE_URL` para avisar de nuevas versiones. `downloadUrl` apunta al exe del GitHub Release correspondiente.
 
 Despliegue:
 
-- **App de escritorio**: `pnpm dist:win` genera `Codice-<versión>-win-x64.exe` portable (electron-builder, salida en `release/`). El exe final se copia a la raíz del repo.
-- **Contenido**: subir `dist/content/` a un hosting estático y apuntar `CONTENT_UPDATE_URLS` (o `localStorage 'codice-update-url'`) al `manifest.json`. La app lo descarga con internet y lo aplica al reiniciar; si el pack está corrupto se descarta y vuelve al contenido integrado (`content/validate.ts`).
+- **Web (PWA + contenido + version.json)**: push a `main` → Vercel despliega producción en `https://codice-ten.vercel.app` (los push a `dev` generan previews con protección SSO). Sin pasos manuales.
+- **App de escritorio**: `pnpm dist:win` genera `Codice-<versión>-win-x64.exe` portable (electron-builder, salida en `release/`). El exe se copia a la raíz del repo y se sube como asset del GitHub Release `vX.Y.Z` (al que apunta `downloadUrl`).
+- **Contenido**: `dist/content/` se despliega con la web; `CONTENT_UPDATE_URLS` ya apunta al `manifest.json` de Vercel y la app aplica el pack nuevo al reiniciar (si está corrupto se descarta y vuelve al contenido integrado, `content/validate.ts`).
 - **Sincronización en la nube**: Supabase (proyecto `codice`, plan Free). El esquema vive en `supabase/migrations/` y se aplica pegándolo en el SQL Editor del dashboard (el MCP de Supabase está ligado a otra cuenta). La URL y la publishable key van embebidas en `lib/appMeta.ts`; overrides en caliente con `codice-sync-url` / `codice-sync-key`.
 
 ## 8. Flujo de trabajo con git

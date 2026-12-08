@@ -1,13 +1,19 @@
 export const APP_VERSION = '0.19.2';
 
 /**
- * URLs de actualización de contenido (manifest.json). El padre publica
- * la carpeta content/ generada en dist/ (GitHub Pages, Netlify, etc.)
- * y pone aquí la URL pública del manifiesto. También se puede cambiar
- * en caliente sin recompilar: localStorage 'codice-update-url'.
+ * URL base del hosting oficial (Vercel): de ahí salen version.json
+ * (avisos de nueva versión) y content/ (packs de contenido).
+ * Se puede cambiar en caliente: localStorage 'codice-update-url'.
+ */
+export const APP_UPDATE_URL = 'https://codice-ten.vercel.app';
+
+/**
+ * Manifiestos de actualización de contenido (manifest.json). La app los
+ * consulta con internet y aplica el pack nuevo al reiniciar; si el pack
+ * está corrupto se descarta y vuelve al contenido integrado.
  */
 export const CONTENT_UPDATE_URLS: string[] = [
-  // 'https://TU-USUARIO.github.io/codice/content/manifest.json',
+  `${APP_UPDATE_URL}/content/manifest.json`,
 ];
 
 /**
