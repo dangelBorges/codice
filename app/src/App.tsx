@@ -1,0 +1,174 @@
+import { useEffect, useState } from 'react';
+import { Toaster, toast } from 'sonner';
+import { AnimatePresence, motion } from 'motion/react';
+import { TopBar, type ViewName } from '@/components/TopBar';
+import { WorldMap } from '@/components/WorldMap';
+import { ArchivosView } from '@/components/ArchivosView';
+import { LessonView } from '@/components/LessonView';
+import { TerminalView } from '@/components/TerminalView';
+import { ParentPanel } from '@/components/ParentPanel';
+import { TallerView } from '@/components/taller/TallerView';
+import { Onboarding } from '@/components/Onboarding';
+import { ProfilePanel } from '@/components/ProfilePanel';
+import { BackgroundFX } from '@/components/hud/BackgroundFX';
+import { Particles } from '@/components/hud/Particles';
+import { ScrollDiag } from '@/components/hud/ScrollDiag';
+import { flagOn } from '@/lib/devFlags';
+import type { Mission } from '@/content/types';
+import { playSound, startAmbient } from '@/lib/sound';
+import { useProgress } from '@/store/progress';
+import { useProfile } from '@/store/profile';
+import { buildCtx, evaluateAchievements } from '@/lib/achievements';
+import { useUpdate } from '@/store/update';
+import { useSync } from '@/store/sync';
+
+export default function App() {
+  const [view, setView] = useState<ViewName | 'lesson'>('map');
+  const [activeMission, setActiveMission] = useState<Mission | null>(null);
+  const [profileOpen, setProfileOpen] = useState(false);
+  const seenIntro = useProfile((s) => s.seenIntro);
+
+  useEffect(() => {
+    startAmbient();
+  }, []);
+
+  // Actualización de contenido: silenciosa al abrir y al recuperar conexión.
+  // Solo avisa si descargó un pack nuevo; si no hay internet, no molesta.
+  useEffect(() => {
+    const silent = () =>
+      void useUpdate.getState().check(false).then(() => {
+        const st = useUpdate.getState();
+        if (st.status === 'downloaded') {
+          playSound('fanfare');
+          toast.success('¡Nuevo contenido descargado!', {
+            description: `Versión ${st.remoteVersion}. Se aplicará al reiniciar Códice.`,
+            action: { label: 'Reiniciar ahora', onClick: () => window.location.reload() },
+            duration: 12000,
+          });
+        }
+      });
+    const t = setTimeout(silent, 3000); // deja arrancar la app primero
+    window.addEventListener('online', silent);
+    return () => {
+      clearTimeout(t);
+      window.removeEventListener('online', silent);
+    };
+  }, []);
+
+  // Sincronización del progreso en la nube (solo si el equipo está vinculado):
+  // al abrir con internet, al recuperar conexión, y en segundo plano un
+  // minuto después de cualquier avance. Todo silencioso: nunca interrumpe.
+  useEffect(() => {
+    const silentSync = () => {
+      const s = useSync.getState();
+      if (s.linked && navigator.onLine) void s.syncNow(true);
+    };
+    const t = setTimeout(silentSync, 6000);
+    window.addEventListener('online', silentSync);
+
+    let debounce: ReturnType<typeof setTimeout> | null = null;
+    const un = useProgress.subscribe(() => {
+      if (!useSync.getState().linked) return;
+      if (debounce) clearTimeout(debounce);
+      debounce = setTimeout(silentSync, 60_000);
+    });
+
+    return () => {
+      clearTimeout(t);
+      if (debounce) clearTimeout(debounce);
+      window.removeEventListener('online', silentSync);
+      un();
+    };
+  }, []);
+
+  // Vigilante de logros: reacciona a cualquier cambio de progreso o de perfil.
+  useEffect(() => {
+    const check = () => {
+      const prof = useProfile.getState();
+      if (!prof.seenIntro) return;
+      const fresh = evaluateAchievements(buildCtx(useProgress.getState()), prof.achievements);
+      if (fresh.length === 0) return;
+      prof.unlock(fresh.map((a) => a.id));
+      fresh.forEach((a, i) => {
+        setTimeout(() => {
+          playSound('fanfare');
+          toast.success(`Logro desbloqueado: ${a.title}`, { description: a.description });
+        }, 400 + i * 600);
+      });
+    };
+    const un1 = useProgress.subscribe(check);
+    const un2 = useProfile.subscribe(check);
+    check();
+    return () => {
+      un1();
+      un2();
+    };
+  }, []);
+
+  const openMission = (mission: Mission) => {
+    setActiveMission(mission);
+    setView('lesson');
+  };
+
+  const navigate = (v: ViewName) => {
+    setActiveMission(null);
+    setView(v);
+  };
+
+  const screenKey = view === 'lesson' && activeMission ? `lesson-${activeMission.id}` : view;
+
+  /* Diagnóstico del temblor en WebViews Android: ?nofx=1 (o el interruptor
+     del panel Mentor) desactiva TODOS los efectos visuales para biseccionar
+     la causa en el dispositivo real */
+  const nofx = flagOn('nofx');
+  const diag = flagOn('diag');
+  useEffect(() => {
+    const root = document.documentElement;
+    root.classList.toggle('codice-nofx', nofx);
+    return () => root.classList.remove('codice-nofx');
+  }, [nofx]);
+
+  return (
+    <div className="min-h-dvh bg-background text-foreground">
+      {!nofx && (
+        <>
+          <BackgroundFX />
+          <Particles />
+        </>
+      )}
+      {diag && <ScrollDiag />}
+      <div className="relative z-[1]">
+        <TopBar view={view} onNavigate={navigate} onOpenProfile={() => setProfileOpen(true)} />
+
+        <AnimatePresence mode="wait" initial={false}>
+          <motion.div
+            key={screenKey}
+            initial={{ opacity: 0, y: 14 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -10 }}
+            transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
+          >
+            {view === 'map' && <WorldMap onOpenMission={openMission} />}
+            {view === 'archivos' && <ArchivosView />}
+            {view === 'lesson' && activeMission && (
+              <LessonView mission={activeMission} onBack={() => navigate('map')} />
+            )}
+            {view === 'terminal' && <TerminalView />}
+            {view === 'taller' && <TallerView />}
+            {view === 'parent' && <ParentPanel />}
+          </motion.div>
+        </AnimatePresence>
+      </div>
+
+      {!seenIntro && <Onboarding />}
+      {profileOpen && <ProfilePanel onClose={() => setProfileOpen(false)} />}
+
+      <Toaster
+        theme="dark"
+        toastOptions={{
+          style: { background: '#0C2230', border: '1px solid rgba(0, 217, 245, 0.38)', color: '#DCEAF0' },
+        }}
+      />
+    </div>
+  );
+}

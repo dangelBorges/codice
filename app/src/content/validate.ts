@@ -1,0 +1,127 @@
+import type { Block, Exercise, Lesson, Mission, World, Zone } from './types';
+
+/**
+ * Validador estricto de packs de contenido descargados.
+ * Si cualquier campo no cuadra con el modelo de datos, el pack se descarta
+ * y la app arranca con el contenido integrado. Nunca lanza: devuelve bool.
+ */
+
+const BLOCK_KINDS = new Set(['h', 'p', 'code', 'tip', 'nex']);
+const MISSION_ICONS = new Set(['scroll', 'flame', 'key', 'star']);
+
+const isStr = (v: unknown): v is string => typeof v === 'string' && v.length > 0;
+const isNum = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
+const isArr = Array.isArray;
+
+function validBlock(b: unknown): b is Block {
+  if (typeof b !== 'object' || b === null) return false;
+  const o = b as Record<string, unknown>;
+  if (!isStr(o.kind) || !BLOCK_KINDS.has(o.kind)) return false;
+  if (o.kind === 'code') {
+    if (typeof o.code !== 'string') return false;
+    if (o.caption !== undefined && typeof o.caption !== 'string') return false;
+    return true;
+  }
+  return isStr(o.text);
+}
+
+function validExercise(e: unknown): e is Exercise {
+  if (typeof e !== 'object' || e === null) return false;
+  const o = e as Record<string, unknown>;
+  switch (o.type) {
+    case 'quiz':
+      return (
+        isStr(o.question) &&
+        isArr(o.options) &&
+        o.options.length >= 2 &&
+        o.options.every((x) => typeof x === 'string') &&
+        isNum(o.correctIndex) &&
+        o.correctIndex >= 0 &&
+        o.correctIndex < o.options.length &&
+        isStr(o.explanation)
+      );
+    case 'code':
+      return (
+        isStr(o.prompt) &&
+        typeof o.starterCode === 'string' &&
+        isStr(o.expectedOutput) &&
+        isStr(o.hint) &&
+        (o.stdin === undefined || (isArr(o.stdin) && o.stdin.every((x) => typeof x === 'string')))
+      );
+    case 'input':
+      return (
+        isStr(o.question) &&
+        isArr(o.acceptedAnswers) &&
+        o.acceptedAnswers.length >= 1 &&
+        o.acceptedAnswers.every((x) => typeof x === 'string') &&
+        (o.placeholder === undefined || typeof o.placeholder === 'string') &&
+        isStr(o.explanation)
+      );
+    default:
+      return false;
+  }
+}
+
+function validLesson(l: unknown): l is Lesson {
+  if (typeof l !== 'object' || l === null) return false;
+  const o = l as Record<string, unknown>;
+  return (
+    isStr(o.id) &&
+    isStr(o.title) &&
+    isNum(o.minutes) &&
+    isNum(o.xp) &&
+    isArr(o.theory) &&
+    o.theory.every(validBlock) &&
+    isArr(o.exercises) &&
+    o.exercises.length > 0 &&
+    o.exercises.every(validExercise)
+  );
+}
+
+function validMission(m: unknown): m is Mission {
+  if (typeof m !== 'object' || m === null) return false;
+  const o = m as Record<string, unknown>;
+  return (
+    isStr(o.id) &&
+    isStr(o.title) &&
+    isStr(o.description) &&
+    isStr(o.icon) &&
+    MISSION_ICONS.has(o.icon) &&
+    isArr(o.lessons) &&
+    o.lessons.every(validLesson)
+  );
+}
+
+function validZone(z: unknown): z is Zone {
+  if (typeof z !== 'object' || z === null) return false;
+  const o = z as Record<string, unknown>;
+  return (
+    isStr(o.id) &&
+    isStr(o.title) &&
+    (o.weeks === undefined || typeof o.weeks === 'string') &&
+    isArr(o.missions) &&
+    o.missions.every(validMission)
+  );
+}
+
+export function validWorld(w: unknown): w is World {
+  if (typeof w !== 'object' || w === null) return false;
+  const o = w as Record<string, unknown>;
+  return (
+    isStr(o.id) && isNum(o.number) && isStr(o.title) && isStr(o.subtitle) && isArr(o.zones) && o.zones.length > 0 && o.zones.every(validZone)
+  );
+}
+
+/** Formato del pack: { version: number, world: World } */
+export interface ContentPack {
+  version: number;
+  world: World;
+}
+
+export function parseContentPack(raw: unknown): ContentPack | null {
+  if (typeof raw !== 'object' || raw === null) return null;
+  const o = raw as Record<string, unknown>;
+  if (!isNum(o.version) || o.version < 1) return null;
+  if (!validWorld(o.world)) return null;
+  return { version: o.version, world: o.world };
+}

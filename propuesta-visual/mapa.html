@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CÓDICE — Propuesta visual · Mapa táctico</title>
+<link rel="stylesheet" href="css/codice.css">
+<style>
+  .map-head { text-align: center; padding: 26px 0 10px; position: relative; }
+  .map-head h1 { font-size: 40px; font-weight: 900; letter-spacing: 0.12em; margin-top: 10px; }
+  .map-head .sub { font-family: 'JetBrains Mono', monospace; font-size: 12px; letter-spacing: 0.28em; color: var(--ambar); margin-top: 12px; }
+  .map-head .brief { max-width: 620px; margin: 16px auto 0; color: var(--muted); font-size: 16px; font-weight: 500; }
+  .map-head .reticle { position: absolute; top: 50%; width: 74px; height: 74px; border: 1px solid var(--linea-2); transform: translateY(-50%) rotate(45deg); opacity: 0.5; }
+  .map-head .reticle::after { content:''; position: absolute; inset: 14px; border: 1px dashed var(--linea-2); }
+  .map-head .reticle.l { left: 40px; } .map-head .reticle.r { right: 40px; }
+
+  .zone { margin-top: 46px; }
+  .zone-head { display: flex; align-items: baseline; gap: 18px; border-bottom: 1px solid var(--linea); padding-bottom: 10px; }
+  .zone-head .zid { font-family: 'JetBrains Mono', monospace; font-size: 11px; letter-spacing: 0.3em; color: var(--cian); }
+  .zone-head h2 { font-size: 22px; font-weight: 700; letter-spacing: 0.06em; }
+  .zone-head .weeks { margin-left: auto; font-family: 'JetBrains Mono', monospace; font-size: 11px; letter-spacing: 0.25em; color: var(--muted); }
+
+  .path { position: relative; margin-top: 26px; padding-left: 64px; display: flex; flex-direction: column; gap: 22px; }
+  .path::before { content: ''; position: absolute; left: 29px; top: 16px; bottom: 16px; width: 2px;
+    background: repeating-linear-gradient(180deg, var(--linea-2) 0 8px, transparent 8px 16px); }
+  .path .flowline { position: absolute; left: 29px; top: 16px; width: 2px; height: 148px;
+    background: var(--cian); box-shadow: 0 0 10px rgba(0,217,245,.7); }
+
+  .node { position: relative; display: flex; gap: 22px; align-items: flex-start; }
+  .node .marker {
+    position: absolute; left: -64px; top: 18px; width: 60px; height: 60px;
+    display: grid; place-items: center;
+  }
+  .marker svg { width: 46px; height: 46px; }
+
+  .card { flex: 1; padding: 18px 22px 16px; transition: transform .15s ease, box-shadow .2s ease; }
+  a.node { text-decoration: none; color: inherit; }
+  .node.clickable { cursor: pointer; }
+  .node.clickable:hover .card { transform: translateX(4px); box-shadow: 0 0 26px rgba(0,217,245,.12); }
+  .node.clickable:focus-visible { outline: 2px solid var(--cian); outline-offset: 4px; }
+  .node.locked, .node.damaged { cursor: not-allowed; }
+  .node .enter { opacity: 0; transition: opacity .15s ease; color: var(--cian); }
+  .node.clickable:hover .enter { opacity: 1; }
+  .card .top { display: flex; align-items: flex-start; gap: 14px; }
+  .card h3 { font-size: 18px; font-weight: 700; letter-spacing: 0.04em; }
+  .card .desc { color: var(--muted); font-size: 15px; font-weight: 500; margin-top: 4px; max-width: 640px; }
+  .card .meta { display: flex; align-items: center; gap: 16px; margin-top: 12px;
+    font-family: 'JetBrains Mono', monospace; font-size: 11px; letter-spacing: 0.12em; color: var(--muted); }
+  .card .meta b { color: var(--ambar); font-weight: 400; }
+  .card .coord { font-family: 'JetBrains Mono', monospace; font-size: 10px; letter-spacing: 0.25em; color: rgba(0,217,245,.5); }
+
+  .node.locked .card, .node.damaged .card { opacity: 0.45; filter: saturate(0.4); }
+  .node.damaged .card { border-style: dashed; }
+  .boss-tag { color: var(--ambar); }
+
+  .next-worlds { margin-top: 60px; border-top: 1px solid var(--linea); padding-top: 26px; }
+  .next-worlds .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 12px; margin-top: 16px; }
+  .nw { padding: 14px 18px; display: flex; gap: 12px; align-items: center; opacity: 0.55; }
+  .nw b { font-family: 'Orbitron', sans-serif; font-size: 13px; letter-spacing: 0.08em; display: block; }
+  .nw small { color: var(--muted); font-size: 13px; }
+</style>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><polygon points='8,1 14,4.5 14,11.5 8,15 2,11.5 2,4.5' fill='none' stroke='%2300D9F5' stroke-width='1.4'/><circle cx='8' cy='8' r='2.4' fill='%2300D9F5'/></svg>">
+</head>
+<body>
+<div class="bg-grid"></div>
+<div class="bg-vignette"></div>
+<div class="bg-scanlines"></div>
+
+<header class="topbar">
+  <a class="tb-brand" href="index.html">
+    <svg width="30" height="30" viewBox="0 0 200 200" class="nex-core">
+      <g class="nex-ring-outer"><polygon points="100,14 174.4,57 174.4,143 100,186 25.6,143 25.6,57" fill="none" stroke="#00D9F5" stroke-width="6" opacity="0.8"/></g>
+      <circle cx="100" cy="100" r="34" fill="#00D9F5"/>
+    </svg>
+    <span class="tb-word">CÓDICE<small>PROYECTO GÉNESIS · PROPUESTA 0.5</small></span>
+  </a>
+  <nav class="tb-nav">
+    <a class="tb-btn active" href="mapa.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 20l-6-3V4l6 3m0 13l6-3m-6 3V7m6 10l6 3V7l-6-3m0 13V4M9 7L3 4m6 3l6-3"/></svg>Mapa</a>
+    <a class="tb-btn" href="leccion.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 17l6-6-6-6m8 14h8"/></svg>Lección</a>
+    <a class="tb-btn" href="index.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/><path d="M3 12c0 1.66 4 3 9 3s9-1.34 9-3"/></svg>Sistema</a>
+  </nav>
+  <div class="tb-stats">
+    <div class="tb-stat"><svg viewBox="0 0 24 24" fill="none" stroke="#F2B84B" stroke-width="2"><path d="M12 2c1 4-4 5-4 9a4 4 0 008 0c0-2-1-3-1-3s3 1 3 5a7 7 0 11-14 0c0-5 6-7 8-11z"/></svg><span style="color:var(--ambar)">3</span></div>
+    <div class="tb-xp">
+      <span class="tb-nv">NV. 4</span>
+      <div class="energy-bar"><span class="on"></span><span class="on"></span><span class="on"></span><span class="on"></span><span class="on"></span><span class="on"></span><span></span><span></span><span></span><span></span></div>
+      <span class="tb-stat" style="color:var(--muted)">520 XP</span>
+    </div>
+  </div>
+</header>
+
+<main class="page">
+  <div class="map-head">
+    <div class="reticle l"></div><div class="reticle r"></div>
+    <span class="kicker">TEMPORADA I · SEMESTRE 1 · INGENIERÍA INFORMÁTICA</span>
+    <h1>EL DESPERTAR <span style="color:var(--cian)">DEL CÓDIGO</span></h1>
+    <p class="sub glow-ambar">MAPA TÁCTICO DE RECONSTRUCCIÓN · SECTOR PLANETARIO 7</p>
+    <p class="brief">La guerra borró la tecnología del mundo. Cada misión que superas restaura un fragmento de la memoria de NEX… y devuelve un poco del conocimiento perdido a tu asentamiento.</p>
+  </div>
+
+  <!-- ZONA 1A -->
+  <section class="zone">
+    <div class="zone-head">
+      <span class="zid">SECTOR 1A</span>
+      <h2>EL ASENTAMIENTO DEL ORIGEN</h2>
+      <span class="weeks">SEMANAS 1–4</span>
+    </div>
+
+    <div class="path">
+      <div class="flowline"></div>
+
+      <!-- COMPLETADA -->
+      <a class="node clickable" href="leccion.html" title="Abrir misión">
+        <div class="marker"><svg viewBox="0 0 60 60"><polygon points="30,4 52.6,17 52.6,43 30,56 7.4,43 7.4,17" fill="rgba(85,214,154,.12)" stroke="#55D69A" stroke-width="2"/><path d="M20 30l7 7 14-14" fill="none" stroke="#55D69A" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+        <div class="hud-panel card">
+          <div class="top">
+            <div>
+              <span class="coord">SEC-01 // 27.42 N</span>
+              <h3>EL ARCHIVO INICIAL</h3>
+              <p class="desc">Los cimientos: salida, cálculo, variables, tipos y entrada. (Estructura general de un programa)</p>
+            </div>
+            <span class="chip chip--exito" style="margin-left:auto;flex-shrink:0">Completada</span>
+          </div>
+          <div class="meta"><span>10/10 LECCIONES</span><span>37 EJERCICIOS</span><span><b>+145 XP</b></span><span style="margin-left:auto;color:var(--exito)">ARCHIVO 01 RESTAURADO ▸</span><span class="enter">REPASAR ▸</span></div>
+        </div>
+      </a>
+
+      <!-- EN PROGRESO -->
+      <a class="node clickable" href="leccion.html" title="Continuar misión">
+        <div class="marker"><svg viewBox="0 0 60 60" class="pulse-node"><polygon points="30,4 52.6,17 52.6,43 30,56 7.4,43 7.4,17" fill="rgba(0,217,245,.14)" stroke="#00D9F5" stroke-width="2"/><circle cx="30" cy="30" r="7" fill="#00D9F5"/></svg></div>
+        <div class="hud-panel card corners"><i class="cn"></i>
+          <div class="top">
+            <div>
+              <span class="coord">SEC-02 // 27.47 N · SEÑAL ACTIVA</span>
+              <h3 style="color:var(--cian)">LA BIFURCACIÓN</h3>
+              <p class="desc">Estructuras selectivas: enseña a la máquina a decidir con if, else y elif. (Flujo de control I)</p>
+            </div>
+            <span class="chip" style="margin-left:auto;flex-shrink:0">En progreso</span>
+          </div>
+          <div class="meta"><span>3/7 LECCIONES</span><span>22 EJERCICIOS</span><span><b>115 XP</b></span>
+            <div class="energy-bar energy-bar--cian" style="width:120px;margin-left:auto"><span class="on"></span><span class="on"></span><span class="on"></span><span></span><span></span><span></span><span></span></div>
+            <span class="enter">CONTINUAR ▸</span>
+          </div>
+        </div>
+      </a>
+
+      <!-- BLOQUEADA -->
+      <div class="node locked">
+        <div class="marker"><svg viewBox="0 0 60 60"><polygon points="30,4 52.6,17 52.6,43 30,56 7.4,43 7.4,17" fill="none" stroke="#7FA3B5" stroke-width="2" opacity=".7"/><rect x="23" y="27" width="14" height="11" fill="none" stroke="#7FA3B5" stroke-width="2"/><path d="M26 27v-3a4 4 0 018 0v3" fill="none" stroke="#7FA3B5" stroke-width="2"/></svg></div>
+        <div class="hud-panel card">
+          <div class="top">
+            <div>
+              <span class="coord">SEC-03 // 27.51 N · SIN SEÑAL</span>
+              <h3>LA PERSEVERANCIA</h3>
+              <p class="desc">Estructuras repetitivas: while, for, contadores, acumuladores y bucles anidados. (Flujo de control II)</p>
+            </div>
+            <span class="chip chip--apagado" style="margin-left:auto;flex-shrink:0">Bloqueada</span>
+          </div>
+          <div class="meta"><span>0/8 LECCIONES</span><span>23 EJERCICIOS</span><span><b>150 XP</b></span><span style="margin-left:auto">COMPLETA EL SECTOR ANTERIOR</span></div>
+        </div>
+      </div>
+
+      <div class="node locked">
+        <div class="marker"><svg viewBox="0 0 60 60"><polygon points="30,4 52.6,17 52.6,43 30,56 7.4,43 7.4,17" fill="none" stroke="#7FA3B5" stroke-width="2" opacity=".7"/><rect x="23" y="27" width="14" height="11" fill="none" stroke="#7FA3B5" stroke-width="2"/><path d="M26 27v-3a4 4 0 018 0v3" fill="none" stroke="#7FA3B5" stroke-width="2"/></svg></div>
+        <div class="hud-panel card">
+          <div class="top">
+            <div>
+              <span class="coord">SEC-04 // 27.58 N · SIN SEÑAL</span>
+              <h3>EL LENGUAJE DE LA MÁQUINA</h3>
+              <p class="desc">Binario, hexadecimal, ASCII y unidades: cómo la máquina representa el mundo. (Fundamentos de computación)</p>
+            </div>
+            <span class="chip chip--apagado" style="margin-left:auto;flex-shrink:0">Bloqueada</span>
+          </div>
+          <div class="meta"><span>0/6 LECCIONES</span><span>12 EJERCICIOS</span><span><b>75 XP</b></span></div>
+        </div>
+      </div>
+
+      <div class="node locked">
+        <div class="marker"><svg viewBox="0 0 60 60"><polygon points="30,4 52.6,17 52.6,43 30,56 7.4,43 7.4,17" fill="none" stroke="#7FA3B5" stroke-width="2" opacity=".7"/><rect x="23" y="27" width="14" height="11" fill="none" stroke="#7FA3B5" stroke-width="2"/><path d="M26 27v-3a4 4 0 018 0v3" fill="none" stroke="#7FA3B5" stroke-width="2"/></svg></div>
+        <div class="hud-panel card">
+          <div class="top">
+            <div>
+              <span class="coord">SEC-05 // 27.63 N · SIN SEÑAL</span>
+              <h3>LA MENTE DEL INGENIERO</h3>
+              <p class="desc">Metodología y pensamiento computacional: descomponer, reconocer patrones, abstraer y diseñar algoritmos.</p>
+            </div>
+            <span class="chip chip--apagado" style="margin-left:auto;flex-shrink:0">Bloqueada</span>
+          </div>
+          <div class="meta"><span>0/5 LECCIONES</span><span>10 EJERCICIOS</span><span><b>55 XP</b></span></div>
+        </div>
+      </div>
+
+      <!-- JEFE DE ZONA BLOQUEADO -->
+      <div class="node locked">
+        <div class="marker"><svg viewBox="0 0 60 60"><polygon points="30,4 52.6,17 52.6,43 30,56 7.4,43 7.4,17" fill="none" stroke="#F2B84B" stroke-width="2" opacity=".8"/><path d="M30 18l3.5 7.5 8 .8-6 5.5 1.8 8-7.3-4.3-7.3 4.3 1.8-8-6-5.5 8-.8z" fill="#F2B84B" opacity=".8"/></svg></div>
+        <div class="hud-panel card">
+          <div class="top">
+            <div>
+              <span class="coord">SEC-06 // 27.71 N · ALERTA DE JEFE</span>
+              <h3><span class="boss-tag">JEFE DE SECTOR ·</span> EL ENCARGO DEL INTENDENTE</h3>
+              <p class="desc">Tu primer trabajo de ingeniería: analizar y diseñar un sistema de inventario, sin escribir código todavía.</p>
+            </div>
+            <span class="chip chip--apagado" style="margin-left:auto;flex-shrink:0">Bloqueada</span>
+          </div>
+          <div class="meta"><span>0/3 LECCIONES</span><span>6 EJERCICIOS</span><span><b>70 XP</b></span></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ZONA 1B: SECTOR DAÑADO -->
+  <section class="zone">
+    <div class="zone-head">
+      <span class="zid">SECTOR 1B</span>
+      <h2>EL ARCHIVO DE DATOS</h2>
+      <span class="weeks">SEMANAS 5–8</span>
+    </div>
+    <div class="path">
+      <div class="node damaged">
+        <div class="marker"><svg viewBox="0 0 60 60"><polygon points="30,4 52.6,17 52.6,43 30,56 7.4,43 7.4,17" fill="none" stroke="#F2B84B" stroke-width="2" stroke-dasharray="5 5" opacity=".8"/><path d="M30 20v12m0 6v.5" stroke="#F2B84B" stroke-width="3" stroke-linecap="round"/></svg></div>
+        <div class="hud-panel card">
+          <div class="top">
+            <div>
+              <span class="coord">SEC-07 // SEÑAL DEGRADADA</span>
+              <h3>LA BÓVEDA DE DATOS</h3>
+              <p class="desc">Listas, tuplas, diccionarios y conjuntos: guardar muchos datos en una sola variable. (Programación estructurada II)</p>
+            </div>
+            <span class="chip chip--ambar" style="margin-left:auto;flex-shrink:0">Sector dañado</span>
+          </div>
+          <div class="meta"><span style="color:var(--ambar)">ESTE SECTOR SIGUE DAÑADO. NEX LO RECONSTRUIRÁ EN LA PRÓXIMA ACTUALIZACIÓN DEL CÓDICE.</span></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TEMPORADAS FUTURAS -->
+  <div class="next-worlds">
+    <span class="kicker">EL PROYECTO GÉNESIS CONTINÚA…</span>
+    <div class="grid">
+      <div class="hud-panel nw"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#7FA3B5" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0110 0v4"/></svg><div><b>TEMPORADA II · EL ARCHIVO</b><small>Estructuras de datos y algoritmos</small></div></div>
+      <div class="hud-panel nw"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#7FA3B5" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0110 0v4"/></svg><div><b>TEMPORADA III · LA RED</b><small>Ingeniería de software</small></div></div>
+      <div class="hud-panel nw"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#7FA3B5" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0110 0v4"/></svg><div><b>TEMPORADA IV · ELIGE TU CAMINO</b><small>Especialización</small></div></div>
+      <div class="hud-panel nw"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#7FA3B5" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0110 0v4"/></svg><div><b>TEMPORADA V · LA GÉNESIS</b><small>Proyecto profesional</small></div></div>
+    </div>
+  </div>
+</main>
+</body>
+</html>

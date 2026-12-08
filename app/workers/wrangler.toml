@@ -1,0 +1,8 @@
+name = "codice-sync"
+main = "codice-sync.js"
+compatibility_date = "2026-01-01"
+
+# Tras `wrangler kv namespace create SYNC_KV`, pega aquí el id que te dé:
+[[kv_namespaces]]
+binding = "SYNC_KV"
+id = "PON_AQUI_EL_ID_DE_TU_NAMESPACE"

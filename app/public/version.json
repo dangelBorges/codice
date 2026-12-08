@@ -1,0 +1,6 @@
+{
+  "version": "0.6.0",
+  "name": "Códice — Proyecto Génesis",
+  "notes": "Capa 3: escenarios WebP por sector con parallax (scroll + puntero) hecho a mano, partículas ambientales en canvas nativo, respeta prefers-reduced-motion. Sin librerías externas ni cambios de lógica.",
+  "downloadUrl": "REEMPLAZAR_CON_URL_DE_DESCARGA_DEL_EXE"
+}

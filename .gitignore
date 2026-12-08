@@ -1,0 +1,12 @@
+# Binarios publicados: el exe portable (124 MB) se regenera con npm run dist:win
+# y se distribuye por el hosting, no por git
+*.exe
+
+# Logs y temporales de empaquetado
+*.log
+.eb-release/
+
+# Dependencias y salidas de build (a cualquier nivel; app/.gitignore amplía esto)
+node_modules/
+dist/
+release/

@@ -1,0 +1,112 @@
+# AGENTS.md — Códice
+
+Guía para agentes de IA que trabajen en este repositorio. Asume que el lector no conoce el proyecto.
+
+## 1. Descripción del proyecto
+
+**Códice** es una plataforma RPG de aprendizaje de programación (Python), **100 % offline**, pensada para un solo estudiante (currículo de primer semestre de Ingeniería Informática). Se distribuye como aplicación de escritorio para Windows (Electron, exe portable) y también funciona como PWA instalable.
+
+- Narrativa actual: **«Proyecto Génesis»** — la IA **NEX** (con la memoria dañada) guía al estudiante; cada misión completada desbloquea fragmentos de historia en «Archivos de NEX».
+- Versión actual: **0.19.2** (ver sección «Versionado»: la versión vive en varios sitios a la vez).
+- **Idioma del proyecto: español.** Toda la interfaz, los comentarios del código, la documentación y los identificadores de contenido están en español. Escribe comentarios y textos nuevos en español, coherentes con el estilo existente (voz narrativa de NEX, tono cercano).
+
+## 2. Estructura del repositorio
+
+```
+├── app/                    ← EL PROYECTO REAL (todo el código vive aquí)
+│   ├── electron/main.cjs   Proceso principal de Electron (CommonJS)
+│   ├── src/                Código fuente React/TypeScript
+│   ├── public/             Estáticos: pyodide/, fonts/, icons/, content/
+│   ├── scripts/            gen-content-pack.mjs (prebuild)
+│   ├── workers/            Servidor de sincronización (Cloudflare Worker + KV)
+│   ├── build/icon.png      Recurso de empaquetado
+│   └── package.json        Scripts npm y configuración de electron-builder
+├── propuesta-visual/       Propuesta de identidad visual en HTML/CSS estático
+│   │                       (referencia de diseño, no forma parte de la app)
+│   └── capturas/           Capturas de referencia del diseño (mapa, taller, HUD)
+├── Codice-*-Windows-64bit.exe  Último exe portable publicado (se copia a la raíz
+│                           al liberar una versión, junto a version.json)
+└── version.json            Manifiesto de versión para actualización de la app
+                            (se publica en el hosting junto al exe)
+```
+
+### Dentro de `app/src/`
+
+| Ruta | Contenido |
+|---|---|
+| `App.tsx` | Componente raíz: navegación por vistas (sin router real), efectos de actualización/sincronización/logros |
+| `content/` | **El currículo son datos, no código** (`types.ts`). `mundo1.ts` (~3000 líneas) define el mundo completo; `registry.ts` es la fuente única en runtime; `validate.ts` valida packs descargados; `archivosNex.ts` la historia desbloqueable |
+| `components/` | Vistas principales: `WorldMap`, `LessonView`, `TerminalView`, `TallerView`, `ArchivosView`, `ParentPanel` (panel del mentor), `Onboarding`, `ProfilePanel`, `TopBar` |
+| `components/hud/` | Efectos visuales del HUD: partículas, fondo animado, voz de NEX, cinemática de jefe, chip de actualización… |
+| `components/taller/` | Taller libre (no puntúa): conversor numérico, constructor de flujogramas, editor de ecuaciones, guías visuales |
+| `components/ui/` | Componentes shadcn/ui (estilo *new-york*, iconos lucide). No editar a mano salvo necesidad; se regeneran con la CLI de shadcn |
+| `lib/` | Lógica de apoyo: `pyodideRunner.ts` + `pyodide.worker.js` (Python en Web Worker), `monacoSetup.ts`, `sound.ts` (Howler), `achievements.ts`, `syncProtocol.ts`, `backupCode.ts` (respaldo QR gzip+base64url), `appMeta.ts` (versión y URLs), `devFlags.ts` |
+| `store/` | Estado global con **zustand + persist** (localStorage): `progress.ts` (XP, racha, lecciones), `profile.ts` (nombre, avatar, logros), `sync.ts` (vinculación y sincronización), `update.ts` (descarga de packs de contenido) |
+| `theme/genesis.css` | Tema «Proyecto Génesis»: HUD de ciencia ficción con CSS puro. Paleta funcional (cada color tiene un propósito, ver comentarios en el archivo) |
+| `assets/` | Audio (`.ogg`) e ilustraciones de zonas (`.webp`) |
+
+## 3. Pila tecnológica
+
+- **React 19 + TypeScript (estricto) + Vite 7**, ESM (`"type": "module"`). Alias de rutas `@/` → `src/`.
+- **Electron 41** para escritorio. El proceso principal (`electron/main.cjs`, CommonJS) sirve `dist/` por HTTP local en el **puerto fijo 43110**: el progreso (localStorage) se asocia al origen y un puerto estable lo conserva entre sesiones. `contextIsolation: true`, `nodeIntegration: false`; los enlaces externos se abren en el navegador del sistema.
+- **Pyodide** (runtime Python WASM, vendorizado en `public/pyodide/`) corre en un Web Worker con cola de ejecuciones, streaming de salida y **timeout de 12 s** que reinicia el worker ante bucles infinitos (`lib/pyodideRunner.ts`).
+- **Monaco Editor** para escribir código; **xterm.js** para el REPL de la Terminal.
+- **Tailwind CSS v3 + shadcn/ui** (Radix UI), `motion` (animaciones), `sonner` (toasts), `howler` (sonido), `@tsparticles` (partículas), `zustand` (estado), `qrcode` (respaldos QR), `vite-plugin-pwa` (Workbox precachea TODO, incluido el runtime de Python, con límite de 16 MB por archivo).
+
+## 4. Comandos (ejecutar dentro de `app/`)
+
+Node 20 recomendado (ver `app/info.md`).
+
+```bash
+npm install            # instalar dependencias
+npm run dev            # servidor de desarrollo Vite (puerto 3000)
+npm run build          # prebuild (genera pack de contenido) + tsc -b + vite build → dist/
+npm run lint           # ESLint (flat config: js + typescript-eslint + react-hooks + react-refresh)
+npm run preview        # previsualizar el build
+npm run electron:dev   # lanzar Electron contra el último dist/ (requiere npm run build antes)
+npm run dist:win       # npm run build + electron-builder → exe portable Windows en release/
+```
+
+El hook `prebuild` ejecuta `scripts/gen-content-pack.mjs`: compila `src/content/mundo1.ts` con esbuild y escribe `public/content/pack.json` + `manifest.json` (con `CONTENT_VERSION` y la versión de la app). Esos archivos se copian a `dist/content/` y pueden publicarse en un hosting estático para actualizar el contenido sin reinstalar el exe.
+
+## 5. Pruebas y verificación
+
+**No hay suite de tests automatizados.** La verificación estándar es:
+
+1. `npm run build` — `tsc -b` en modo estricto (`noUnusedLocals`, `noUnusedParameters`, etc.) debe pasar sin errores.
+2. `npm run lint` — sin errores.
+3. Prueba manual en `npm run dev` y/o `npm run electron:dev`: recorrer la vista afectada, ejecutar código Python real en una lección de tipo `code` (la salida se compara normalizada contra `expectedOutput`) y comprobar que el progreso persiste tras recargar.
+
+No crees archivos de test ni scaffolding de pruebas: el proyecto no los tiene y no se piden por defecto.
+
+## 6. Convenciones de código
+
+- **Contenido como datos**: para añadir o cambiar lecciones se edita `src/content/mundo1.ts` respetando el modelo de `src/content/types.ts` (`World → Zone → Mission → Lesson → Block[]/Exercise[]`). Tipos de ejercicio: `quiz`, `code` (salida exacta esperada, con `stdin` opcional para `input()`) e `input` (respuestas aceptadas normalizadas). Incrementa `CONTENT_VERSION` al cambiar el contenido para que los clientes descarguen el pack nuevo.
+- **Estado**: siempre zustand con `persist`; las claves de localStorage llevan prefijo `codice-` (`codice-progress`, `codice-profile`, `codice-sync`, `codice-content-pack`, `codice-update-url`, `codice-sync-url`, `codice-diag`, `codice-nofx`…).
+- **Configuración en caliente**: URLs de actualización y de sincronización se pueden sobrescribir sin recompilar vía localStorage (ver `lib/appMeta.ts`); las constantes `CONTENT_UPDATE_URLS` / `SYNC_API_URLS` vienen vacías de fábrica.
+- **Offline primero**: nada puede depender de red para funcionar. Todo recurso nuevo debe quedar precacheado por el PWA (extensiones cubiertas en `vite.config.ts` → `globPatterns`).
+- **Fusiones monótonas**: cualquier dato sincronizable sigue el protocolo de `lib/syncProtocol.ts` (unión de lecciones/logros, máximo de XP/racha, timestamps para nombre/avatar) para que dos PCs nunca se pisen el progreso.
+- Comentarios en español, estilo sobrio, explicando el *porqué* (ver los existentes). TypeScript estricto; respeta las reglas de `tsconfig.app.json` (`erasableSyntaxOnly`, `verbatimModuleSyntax`…).
+- Bandera de diagnóstico `?nofx=1` (o panel Mentor): desactiva todos los efectos visuales para depurar el temblor de scroll en WebViews de Android (`lib/devFlags.ts`).
+
+## 7. Versionado y despliegue
+
+Al publicar una versión hay que mantener **tres sitios sincronizados**:
+
+1. `app/package.json` → `version` (de ahí salen el nombre del exe y el manifiesto de contenido).
+2. `app/src/lib/appMeta.ts` → `APP_VERSION` (la usa la app para comparar con el `version.json` remoto).
+3. `version.json` de la raíz → `{ version, downloadUrl, notes }` que se publica en el hosting junto al exe (la app lo consulta para avisar de nuevas versiones).
+
+Despliegue:
+
+- **App de escritorio**: `npm run dist:win` genera `Codice-<versión>-win-x64.exe` portable (electron-builder, salida en `app/release/`). El exe final se copia a la raíz del repo.
+- **Contenido**: subir `dist/content/` a un hosting estático y apuntar `CONTENT_UPDATE_URLS` (o `localStorage 'codice-update-url'`) al `manifest.json`. La app lo descarga con internet y lo aplica al reiniciar; si el pack está corrupto se descarta y vuelve al contenido integrado (`content/validate.ts`).
+- **Sincronización en la nube** (opcional, gratis): Cloudflare Worker + KV en `app/workers/`. Despliegue con `wrangler` según `app/workers/README.md`; la URL se configura en `SYNC_API_URLS` o en caliente.
+
+## 8. Seguridad y privacidad
+
+- Todo el dato del estudiante vive en localStorage del equipo; la única vía de salida es la sincronización opt-in y los códigos de respaldo/QR.
+- El **código de operador** (`XXXX-XXXX-XXXX`) es la única llave de sincronización: quien lo tenga puede leer y escribir el progreso. Tratarlo como contraseña; nunca registrarlo ni subirlo a ningún sitio.
+- El servidor de sync solo guarda el progreso del juego (sin IP, correo ni datos del equipo); valida formato de código y limita el cuerpo a 200 KB (`workers/codice-sync.js`).
+- El servidor HTTP interno de Electron solo sirve archivos bajo `dist/` (guarda contra *path traversal*) y escucha únicamente en `127.0.0.1`.
+- No hay telemetría, cuentas ni credenciales en el repo. No introducir secretos: las URLs de servicios son configurables precisamente para no hornear nada sensible.
