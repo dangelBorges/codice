@@ -1,6 +1,9 @@
 # Dependencias con scripts de build aprobados (electron descarga su binario,
-# esbuild enlaza el binario de plataforma)
+# esbuild enlaza el binario de plataforma). electron-winstaller queda
+# explícitamente denegado: solo sirve para instaladores Squirrel y nosotros
+# empaquetamos portable con NSIS; sin este registro pnpm falla en CI.
 allowBuilds:
   '@tsparticles/engine': true
   electron: true
+  electron-winstaller: false
   esbuild: true
