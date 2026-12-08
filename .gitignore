@@ -19,6 +19,11 @@ dist-ssr
 release/
 *.local
 
+# Credenciales locales (nunca al repo)
+.env
+.env.*
+!.env.example
+
 # Editor y sistema
 .vscode/*
 !.vscode/extensions.json

@@ -17,7 +17,7 @@ Guía para agentes de IA que trabajen en este repositorio. Asume que el lector n
 ├── src/                    Código fuente React/TypeScript
 ├── public/                 Estáticos: pyodide/, fonts/, icons/, content/
 ├── scripts/                gen-content-pack.mjs (prebuild)
-├── workers/                Servidor de sincronización (Cloudflare Worker + KV)
+├── supabase/               Migraciones SQL: esquema multi-estudiante + RPC de sync
 ├── build/icon.png          Recurso de empaquetado
 ├── package.json            Scripts y configuración de electron-builder
 ├── propuesta-visual/       Propuesta de identidad visual en HTML/CSS estático
@@ -83,8 +83,8 @@ No crees archivos de test ni scaffolding de pruebas: el proyecto no los tiene y 
 ## 6. Convenciones de código
 
 - **Contenido como datos**: para añadir o cambiar lecciones se edita `src/content/mundo1.ts` respetando el modelo de `src/content/types.ts` (`World → Zone → Mission → Lesson → Block[]/Exercise[]`). Tipos de ejercicio: `quiz`, `code` (salida exacta esperada, con `stdin` opcional para `input()`) e `input` (respuestas aceptadas normalizadas). Incrementa `CONTENT_VERSION` al cambiar el contenido para que los clientes descarguen el pack nuevo.
-- **Estado**: siempre zustand con `persist`; las claves de localStorage llevan prefijo `codice-` (`codice-progress`, `codice-profile`, `codice-sync`, `codice-content-pack`, `codice-update-url`, `codice-sync-url`, `codice-diag`, `codice-nofx`…).
-- **Configuración en caliente**: URLs de actualización y de sincronización se pueden sobrescribir sin recompilar vía localStorage (ver `lib/appMeta.ts`); las constantes `CONTENT_UPDATE_URLS` / `SYNC_API_URLS` vienen vacías de fábrica.
+- **Estado**: siempre zustand con `persist`; las claves de localStorage llevan prefijo `codice-` (`codice-progress`, `codice-profile`, `codice-sync`, `codice-content-pack`, `codice-update-url`, `codice-sync-url`, `codice-sync-key`, `codice-diag`, `codice-nofx`…).
+- **Configuración en caliente**: la sincronización (Supabase) viene configurada de fábrica en `lib/appMeta.ts` (`SUPABASE_URL` + `SUPABASE_PUBLISHABLE_KEY`, públicas por diseño) y se puede apuntar a otro proyecto sin recompilar vía localStorage. `CONTENT_UPDATE_URLS` sí viene vacía de fábrica.
 - **Offline primero**: nada puede depender de red para funcionar. Todo recurso nuevo debe quedar precacheado por el PWA (extensiones cubiertas en `vite.config.ts` → `globPatterns`).
 - **Fusiones monótonas**: cualquier dato sincronizable sigue el protocolo de `lib/syncProtocol.ts` (unión de lecciones/logros, máximo de XP/racha, timestamps para nombre/avatar) para que dos PCs nunca se pisen el progreso.
 - Comentarios en español, estilo sobrio, explicando el *porqué* (ver los existentes). TypeScript estricto; respeta las reglas de `tsconfig.app.json` (`erasableSyntaxOnly`, `verbatimModuleSyntax`…).
@@ -102,7 +102,7 @@ Despliegue:
 
 - **App de escritorio**: `pnpm dist:win` genera `Codice-<versión>-win-x64.exe` portable (electron-builder, salida en `release/`). El exe final se copia a la raíz del repo.
 - **Contenido**: subir `dist/content/` a un hosting estático y apuntar `CONTENT_UPDATE_URLS` (o `localStorage 'codice-update-url'`) al `manifest.json`. La app lo descarga con internet y lo aplica al reiniciar; si el pack está corrupto se descarta y vuelve al contenido integrado (`content/validate.ts`).
-- **Sincronización en la nube** (opcional, gratis): Cloudflare Worker + KV en `workers/`. Despliegue con `wrangler` según `workers/README.md`; la URL se configura en `SYNC_API_URLS` o en caliente.
+- **Sincronización en la nube**: Supabase (proyecto `codice`, plan Free). El esquema vive en `supabase/migrations/` y se aplica pegándolo en el SQL Editor del dashboard (el MCP de Supabase está ligado a otra cuenta). La URL y la publishable key van embebidas en `lib/appMeta.ts`; overrides en caliente con `codice-sync-url` / `codice-sync-key`.
 
 ## 8. Flujo de trabajo con git
 
@@ -114,6 +114,7 @@ Despliegue:
 
 - Todo el dato del estudiante vive en localStorage del equipo; la única vía de salida es la sincronización opt-in y los códigos de respaldo/QR.
 - El **código de operador** (`XXXX-XXXX-XXXX`) es la única llave de sincronización: quien lo tenga puede leer y escribir el progreso. Tratarlo como contraseña; nunca registrarlo ni subirlo a ningún sitio.
-- El servidor de sync solo guarda el progreso del juego (sin IP, correo ni datos del equipo); valida formato de código y limita el cuerpo a 200 KB (`workers/codice-sync.js`).
+- El servidor de sync (Supabase) solo guarda el progreso del juego (sin IP, correo ni datos del equipo). Las tablas están cerradas con RLS: el único acceso son las RPC `sync_pull`/`sync_push`, que validan el formato del código y limitan el cuerpo a 200 KB (`supabase/migrations/0001_init.sql`).
+- La publishable key de Supabase **no es un secreto**: es pública por diseño y va embebida en la app. Lo que jamás debe entrar al repo ni al chat: la `service_role` key ni la contraseña de la base de datos.
 - El servidor HTTP interno de Electron solo sirve archivos bajo `dist/` (guarda contra *path traversal*) y escucha únicamente en `127.0.0.1`.
-- No hay telemetría, cuentas ni credenciales en el repo. No introducir secretos: las URLs de servicios son configurables precisamente para no hornear nada sensible.
+- No hay telemetría ni cuentas. No introducir secretos en el repo: la única credencial embebida es la publishable key (pública por diseño, ver arriba).

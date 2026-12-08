@@ -11,13 +11,15 @@ export const CONTENT_UPDATE_URLS: string[] = [
 ];
 
 /**
- * URL base del servidor de sincronización (Cloudflare Worker, ver
- * workers/README.md). Ej.: 'https://codice-sync.TU-CUENTA.workers.dev'.
- * También se puede cambiar en caliente: localStorage 'codice-sync-url'.
+ * Sincronización en la nube (Supabase). La publishable key es pública por
+ * diseño: va embebida en el cliente y las tablas están cerradas con RLS —
+ * el único acceso posible son las RPC sync_pull/sync_push
+ * (ver supabase/migrations/0001_init.sql).
+ * Se puede apuntar a otro proyecto en caliente, sin recompilar:
+ * localStorage 'codice-sync-url' y 'codice-sync-key'.
  */
-export const SYNC_API_URLS: string[] = [
-  // 'https://codice-sync.TU-CUENTA.workers.dev',
-];
+export const SUPABASE_URL = 'https://abqryimzvbhxfwawopqq.supabase.co';
+export const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_pasL1ATobydeFLogAreSzw_A9qPotgi';
 
 export interface RemoteVersion {
   version: string;

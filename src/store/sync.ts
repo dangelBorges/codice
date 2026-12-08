@@ -1,12 +1,11 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
-import { SYNC_API_URLS } from '@/lib/appMeta';
+import { SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL } from '@/lib/appMeta';
 import {
   buildPayload,
   generateSyncCode,
   mergeAndApply,
   validPayload,
-  type SyncPayload,
 } from '@/lib/syncProtocol';
 
 /**
@@ -14,8 +13,11 @@ import {
  * Sin cuentas ni correos: el código ES la llave. Quien lo tenga, lee
  * y escribe el progreso — hay que guardarlo como una contraseña.
  *
- * Servidor: Cloudflare Worker + KV (ver workers/). La URL se configura
- * en appMeta.SYNC_API_URLS o en caliente con localStorage 'codice-sync-url'.
+ * Servidor: Supabase (Postgres + PostgREST). Las tablas están cerradas
+ * con RLS; la app solo llama las RPC sync_pull/sync_push con la
+ * publishable key (ver supabase/migrations/0001_init.sql). Se puede
+ * apuntar a otro proyecto en caliente: localStorage 'codice-sync-url'
+ * y 'codice-sync-key'.
  */
 
 export type SyncStatus = 'idle' | 'syncing' | 'ok' | 'offline' | 'error';
@@ -36,27 +38,44 @@ interface SyncState {
 
 const FETCH_TIMEOUT_MS = 10000;
 
-function apiBase(): string | null {
+function lsOverride(clave: string): string | null {
   try {
-    const override = localStorage.getItem('codice-sync-url');
-    if (override) return override.replace(/\/+$/, '');
+    return localStorage.getItem(clave);
   } catch {
-    /* sin localStorage */
+    return null; // sin localStorage
   }
-  return SYNC_API_URLS[0]?.replace(/\/+$/, '') ?? null;
 }
 
-async function http(method: 'GET' | 'PUT', url: string, body?: string): Promise<Response> {
+function supabaseConfig(): { url: string; key: string } {
+  const url = (lsOverride('codice-sync-url') ?? SUPABASE_URL).replace(/\/+$/, '');
+  const key = lsOverride('codice-sync-key') ?? SUPABASE_PUBLISHABLE_KEY;
+  if (!url || !key) throw new Error('Sincronización no configurada');
+  return { url, key };
+}
+
+/** Fila que devuelve sync_pull: perfil + blob de progreso (SyncPayload). */
+interface PullRow {
+  data?: unknown;
+}
+
+async function rpc(fn: 'sync_pull' | 'sync_push', args: Record<string, unknown>): Promise<unknown> {
+  const { url, key } = supabaseConfig();
   const ctrl = new AbortController();
   const t = setTimeout(() => ctrl.abort(), FETCH_TIMEOUT_MS);
   try {
-    return await fetch(url, {
-      method,
-      body,
+    const res = await fetch(`${url}/rest/v1/rpc/${fn}`, {
+      method: 'POST',
       cache: 'no-store',
       signal: ctrl.signal,
-      headers: body ? { 'Content-Type': 'application/json' } : undefined,
+      headers: {
+        apikey: key,
+        Authorization: `Bearer ${key}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(args),
     });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    return await res.json();
   } finally {
     clearTimeout(t);
   }
@@ -83,33 +102,28 @@ export const useSync = create<SyncState>()(
       syncNow: async (silent = false) => {
         const { linked, code, deviceId, status } = get();
         if (!linked || !code || status === 'syncing') return false;
-        const base = apiBase();
-        if (!base) {
-          set({ status: 'error', lastError: 'Servidor de sincronización no configurado' });
-          return false;
-        }
         if (typeof navigator !== 'undefined' && !navigator.onLine) {
           set({ status: 'offline' });
           return false;
         }
         set({ status: 'syncing', lastError: null });
         try {
-          // 1) bajar remoto (puede no existir aún)
-          let remote: SyncPayload | null = null;
-          const resGet = await http('GET', `${base}/sync/${code}`);
-          if (resGet.ok) {
-            const raw: unknown = await resGet.json();
-            if (validPayload(raw)) remote = raw;
-          } else if (resGet.status !== 404) {
-            throw new Error(`HTTP ${resGet.status}`);
-          }
+          // 1) bajar remoto (null si el código aún no existe en la nube)
+          const row = (await rpc('sync_pull', { p_code: code })) as PullRow | null;
+          const remote = row && validPayload(row.data) ? row.data : null;
 
           // 2) fusionar y aplicar (nunca pierde datos)
           const merged = remote ? mergeAndApply(remote, deviceId) : buildPayload(deviceId);
 
-          // 3) subir el resultado fusionado
-          const resPut = await http('PUT', `${base}/sync/${code}`, JSON.stringify(merged));
-          if (!resPut.ok) throw new Error(`HTTP ${resPut.status}`);
+          // 3) subir el resultado fusionado; nombre/avatar van también como
+          //    columnas y el servidor los protege con su propio timestamp
+          await rpc('sync_push', {
+            p_code: code,
+            p_name: merged.profile.name,
+            p_avatar: merged.profile.avatarId,
+            p_data: merged,
+            p_name_avatar_updated_at: new Date(merged.updatedAt).toISOString(),
+          });
 
           set({ status: 'ok', lastSyncedAt: Date.now() });
           if (!silent) setTimeout(() => set((s) => (s.status === 'ok' ? { status: 'idle' } : s)), 5000);
