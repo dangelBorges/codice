@@ -1,10 +1,10 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Toaster, toast } from 'sonner';
 import { AnimatePresence, motion } from 'motion/react';
 import { TopBar, type ViewName } from '@/components/TopBar';
 import { WorldMap } from '@/components/WorldMap';
 import { ArchivosView } from '@/components/ArchivosView';
-import { LessonView } from '@/components/LessonView';
+import { LessonView, type LessonPosition } from '@/components/LessonView';
 import { TerminalView } from '@/components/TerminalView';
 import { ParentPanel } from '@/components/ParentPanel';
 import { LoginView } from '@/components/LoginView';
@@ -15,7 +15,7 @@ import { BackgroundFX } from '@/components/hud/BackgroundFX';
 import { Particles } from '@/components/hud/Particles';
 import { ScrollDiag } from '@/components/hud/ScrollDiag';
 import { flagOn } from '@/lib/devFlags';
-import type { Mission } from '@/content/types';
+import type { Mission, TallerTab } from '@/content/types';
 import { playSound, startAmbient } from '@/lib/sound';
 import { useProgress } from '@/store/progress';
 import { useProfile } from '@/store/profile';
@@ -25,9 +25,18 @@ import { useSync } from '@/store/sync';
 import { useAuth } from '@/store/auth';
 import { Loader2 } from 'lucide-react';
 
+interface LessonReturn {
+  mission: Mission;
+  pos: LessonPosition;
+}
+
 export default function App() {
   const [view, setView] = useState<ViewName | 'lesson'>('map');
   const [activeMission, setActiveMission] = useState<Mission | null>(null);
+  const [lessonPos, setLessonPos] = useState<LessonPosition | null>(null);
+  const [resumePos, setResumePos] = useState<LessonPosition | null>(null);
+  const [tallerReturn, setTallerReturn] = useState<LessonReturn | null>(null);
+  const [tallerTab, setTallerTab] = useState<TallerTab | undefined>(undefined);
   const [profileOpen, setProfileOpen] = useState(false);
   const seenIntro = useProfile((s) => s.seenIntro);
   const authStatus = useAuth((s) => s.status);
@@ -118,13 +127,67 @@ export default function App() {
 
   const openMission = (mission: Mission) => {
     setActiveMission(mission);
+    setLessonPos(null);
+    setResumePos(null);
+    setTallerReturn(null);
     setView('lesson');
   };
 
   const navigate = (v: ViewName) => {
+    if (v === 'taller') {
+      // Si el estudiante salta al Taller desde una lección (por la barra
+      // superior o por «Ir al taller»), guardamos su lugar para volver.
+      if (view === 'lesson' && activeMission && lessonPos) {
+        setTallerReturn({ mission: activeMission, pos: lessonPos });
+      } else {
+        setTallerReturn(null);
+      }
+      setTallerTab(undefined);
+      setView('taller');
+      return;
+    }
     setActiveMission(null);
+    setLessonPos(null);
+    setResumePos(null);
+    setTallerReturn(null);
     setView(v);
   };
+
+  const handlePositionChange = useCallback((pos: LessonPosition) => {
+    setLessonPos(pos);
+  }, []);
+
+  const openTallerFromLesson = useCallback(
+    (pos: LessonPosition, tab?: TallerTab) => {
+      if (!activeMission) return;
+      setTallerReturn({ mission: activeMission, pos });
+      setTallerTab(tab);
+      setView('taller');
+    },
+    [activeMission]
+  );
+
+  const backToLesson = () => {
+    if (!tallerReturn) {
+      navigate('map');
+      return;
+    }
+    setActiveMission(tallerReturn.mission);
+    setLessonPos(tallerReturn.pos);
+    setResumePos(tallerReturn.pos);
+    setTallerReturn(null);
+    setView('lesson');
+  };
+
+  const returnLesson = tallerReturn?.mission.lessons.find((l) => l.id === tallerReturn.pos.lessonId);
+  const returnContext =
+    returnLesson && tallerReturn
+      ? {
+          lessonTitle: returnLesson.title,
+          exerciseNumber: Math.min(tallerReturn.pos.exIdx + 1, returnLesson.exercises.length),
+          exerciseCount: returnLesson.exercises.length,
+        }
+      : undefined;
 
   const screenKey = view === 'lesson' && activeMission ? `lesson-${activeMission.id}` : view;
 
@@ -196,10 +259,24 @@ export default function App() {
             {view === 'map' && <WorldMap onOpenMission={openMission} />}
             {view === 'archivos' && <ArchivosView />}
             {view === 'lesson' && activeMission && (
-              <LessonView mission={activeMission} onBack={() => navigate('map')} />
+              <LessonView
+                mission={activeMission}
+                initialLessonId={resumePos?.lessonId}
+                initialExerciseIdx={resumePos?.exIdx}
+                initialTab={resumePos?.tab}
+                onPositionChange={handlePositionChange}
+                onOpenTaller={openTallerFromLesson}
+                onBack={() => navigate('map')}
+              />
             )}
             {view === 'terminal' && <TerminalView />}
-            {view === 'taller' && <TallerView />}
+            {view === 'taller' && (
+              <TallerView
+                initialTab={tallerTab}
+                onBackToLesson={tallerReturn ? backToLesson : undefined}
+                returnContext={returnContext}
+              />
+            )}
             {view === 'parent' && <ParentPanel />}
           </motion.div>
         </AnimatePresence>

@@ -8,6 +8,7 @@ import type { Block, Exercise, Lesson, Mission, World, Zone } from './types';
 
 const BLOCK_KINDS = new Set(['h', 'p', 'code', 'tip', 'nex']);
 const MISSION_ICONS = new Set(['scroll', 'flame', 'key', 'star']);
+const TALLER_TABS = new Set(['conversor', 'flujo', 'ecuaciones', 'guias']);
 
 const isStr = (v: unknown): v is string => typeof v === 'string' && v.length > 0;
 const isNum = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
@@ -74,7 +75,8 @@ function validLesson(l: unknown): l is Lesson {
     o.theory.every(validBlock) &&
     isArr(o.exercises) &&
     o.exercises.length > 0 &&
-    o.exercises.every(validExercise)
+    o.exercises.every(validExercise) &&
+    (o.tallerTab === undefined || (isStr(o.tallerTab) && TALLER_TABS.has(o.tallerTab)))
   );
 }
 

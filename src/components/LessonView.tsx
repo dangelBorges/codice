@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import Editor from '@monaco-editor/react';
-import { ArrowLeft, ArrowRight, Play, CheckCircle2, Lightbulb, CircleDashed, Loader2, Cpu, Zap } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Play, CheckCircle2, Lightbulb, CircleDashed, Loader2, Cpu, Zap, Wrench } from 'lucide-react';
 import { toast } from 'sonner';
 import { motion, AnimatePresence } from 'motion/react';
-import type { Lesson, Mission, Block, CodeExercise, InputExercise } from '@/content/types';
+import type { Lesson, Mission, Block, CodeExercise, InputExercise, TallerTab } from '@/content/types';
 import { runner } from '@/lib/pyodideRunner';
 import { useProgress } from '@/store/progress';
 import { NexCore } from '@/components/hud/NexCore';
@@ -543,22 +543,42 @@ function QuizPanel({
 
 /* ---------- vista de lección ---------- */
 
+export interface LessonPosition {
+  lessonId: string;
+  exIdx: number;
+  tab: 'teoria' | 'ejercicio';
+}
+
+const TALLER_TAB_LABEL: Record<TallerTab, string> = {
+  conversor: 'Conversor numérico',
+  flujo: 'Flujogramas',
+  ecuaciones: 'Ecuaciones',
+  guias: 'Guías visuales',
+};
+
 export function LessonView({
   mission,
   initialLessonId,
+  initialExerciseIdx = 0,
+  initialTab = 'teoria',
+  onPositionChange,
+  onOpenTaller,
   onBack,
 }: {
   mission: Mission;
   initialLessonId?: string;
+  initialExerciseIdx?: number;
+  initialTab?: 'teoria' | 'ejercicio';
+  onPositionChange?: (pos: LessonPosition) => void;
+  onOpenTaller?: (pos: LessonPosition, tab?: TallerTab) => void;
   onBack: () => void;
 }) {
-  const startIdx = Math.max(
-    0,
-    mission.lessons.findIndex((l) => l.id === initialLessonId)
-  );
-  const [idx, setIdx] = useState(startIdx === -1 ? 0 : startIdx);
+  const foundIdx = mission.lessons.findIndex((l) => l.id === initialLessonId);
+  const startIdx = foundIdx >= 0 ? foundIdx : 0;
+  const startLesson = mission.lessons[startIdx];
+  const [idx, setIdx] = useState(startIdx);
   const [showCinematic, setShowCinematic] = useState(
-    () => mission.icon === 'star' && (startIdx === -1 ? 0 : startIdx) === 0
+    () => mission.icon === 'star' && startIdx === 0
   );
   const lesson: Lesson = mission.lessons[idx];
   const scene = sceneForMission(mission.id);
@@ -567,19 +587,17 @@ export function LessonView({
   const passed = completedLessons.includes(lesson.id);
   const [justPassed, setJustPassed] = useState(false);
   const passBoxRef = useRef<HTMLDivElement>(null);
-  const [exIdx, setExIdx] = useState(0);
+  const [exIdx, setExIdx] = useState(() =>
+    Math.max(0, Math.min(initialExerciseIdx, Math.max(0, startLesson.exercises.length - 1)))
+  );
   // En pantallas ≤1023 px, teoría y ejercicio se alternan con pestañas
-  const [tab, setTab] = useState<'teoria' | 'ejercicio'>('teoria');
+  const [tab, setTab] = useState<'teoria' | 'ejercicio'>(() =>
+    initialTab === 'ejercicio' && startLesson.exercises.length > 0 ? 'ejercicio' : 'teoria'
+  );
 
   useEffect(() => {
-    setExIdx(0);
-    setTab('teoria');
-  }, [lesson.id]);
-
-  // Al superar la lección, el aviso de éxito vive en el panel de teoría
-  useEffect(() => {
-    if (justPassed) setTab('teoria');
-  }, [justPassed]);
+    onPositionChange?.({ lessonId: lesson.id, exIdx, tab });
+  }, [lesson.id, exIdx, tab, onPositionChange]);
 
   // Blip de NEX al cargar una nueva lección
   useEffect(() => {
@@ -592,9 +610,18 @@ export function LessonView({
 
   const isLast = idx === mission.lessons.length - 1;
 
+  const goToLesson = (i: number) => {
+    setJustPassed(false);
+    setIdx(i);
+    setExIdx(0);
+    setTab('teoria');
+  };
+
   const handlePass = () => {
     const res = completeLesson(lesson.id, lesson.xp);
     setJustPassed(true);
+    // Al superar la lección, el aviso de éxito vive en el panel de teoría
+    setTab('teoria');
     playSound(res.alreadyDone ? 'success' : 'fanfare');
     if (!res.alreadyDone) {
       toast.success(`+${lesson.xp} XP — ${lesson.title}`, {
@@ -605,9 +632,8 @@ export function LessonView({
   };
 
   const goNext = () => {
-    setJustPassed(false);
     if (isLast) onBack();
-    else setIdx(idx + 1);
+    else goToLesson(idx + 1);
   };
 
   const handleExerciseContinue = () => {
@@ -659,7 +685,7 @@ export function LessonView({
           {dots.map((d, i) => (
             <button
               key={d.id}
-              onClick={() => { setJustPassed(false); setIdx(i); }}
+              onClick={() => goToLesson(i)}
               className="rounded-full p-2 cursor-pointer transition-all hover:bg-[rgba(0,217,245,0.14)] focus-visible:outline-2 focus-visible:outline-[var(--cian)]"
               aria-label={`Ir a la lección ${i + 1}${d.done ? ' (completada)' : ''}`}
             >
@@ -749,8 +775,20 @@ export function LessonView({
                   className="btn-hud btn--primary mt-3 w-full justify-center"
                 >
                   <Zap className="h-4 w-4" aria-hidden="true" />
-                  Ir al ejercicio 1 de {exercises.length}
+                  Ir al ejercicio {Math.min(exIdx + 1, exercises.length)} de {exercises.length}
                 </button>
+                {onOpenTaller && lesson.tallerTab && (
+                  <button
+                    onClick={() => {
+                      playSound('click');
+                      onOpenTaller({ lessonId: lesson.id, exIdx, tab: 'teoria' }, lesson.tallerTab);
+                    }}
+                    className="btn-hud btn--ghost mt-2.5 w-full justify-center"
+                  >
+                    <Wrench className="h-4 w-4" aria-hidden="true" />
+                    Ir al taller: {TALLER_TAB_LABEL[lesson.tallerTab]}
+                  </button>
+                )}
               </div>
             )}
 
@@ -784,10 +822,25 @@ export function LessonView({
             <span className="kicker" style={{ fontSize: 10, color: 'var(--ambar)' }}>
               EJERCICIO {Math.min(exIdx + 1, exercises.length)} DE {exercises.length}
             </span>
-            <div className="seg" style={{ marginLeft: 'auto' }} aria-hidden="true">
-              {exercises.map((_, i) => (
-                <i key={i} className={i < exIdx ? 'done' : i === exIdx ? 'now' : ''} />
-              ))}
+            <div className="ml-auto flex items-center gap-2.5">
+              {onOpenTaller && (
+                <button
+                  onClick={() => {
+                    playSound('click');
+                    onOpenTaller({ lessonId: lesson.id, exIdx, tab }, lesson.tallerTab);
+                  }}
+                  className={`btn-hud ${lesson.tallerTab ? 'btn--primary' : 'btn--ghost'} btn-hud--sm`}
+                  title={lesson.tallerTab ? `Abrir ${TALLER_TAB_LABEL[lesson.tallerTab]} en el Taller` : 'Abrir el Taller de herramientas'}
+                >
+                  <Wrench aria-hidden="true" />
+                  Ir al taller
+                </button>
+              )}
+              <div className="seg" aria-hidden="true">
+                {exercises.map((_, i) => (
+                  <i key={i} className={i < exIdx ? 'done' : i === exIdx ? 'now' : ''} />
+                ))}
+              </div>
             </div>
           </div>
           <AnimatePresence mode="wait" initial={false}>

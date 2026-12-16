@@ -121,6 +121,15 @@ function varOfEntrada(text: string): string {
   return clean;
 }
 
+/** Nombre de la variable que pide un bloque de entrada, o null si el texto aún no es válido. */
+export function entradaVarName(text: string): string | null {
+  try {
+    return varOfEntrada(text);
+  } catch {
+    return null;
+  }
+}
+
 function partesSalida(text: string): string[] {
   const clean = text.trim().replace(/^(escribir|mostrar|imprimir|salida)\s*:?\s*/i, '');
   // separa por comas respetando cadenas entre comillas
@@ -185,7 +194,7 @@ export function* executeFlow(chart: FlowChart, inputQueue: string[]): Generator<
         case 'entrada': {
           const varName = varOfEntrada(current.text);
           if (inputs.length === 0) {
-            yield { kind: 'error', nodeId: current.id, message: `El flujo pidió «${varName}» pero no quedaban entradas preparadas` };
+            yield { kind: 'error', nodeId: current.id, message: `El flujo pidió «${varName}» pero no quedaban entradas preparadas. Añade más valores en «Entradas preparadas» (una por línea) y vuelve a ejecutar.` };
             return;
           }
           const raw = inputs.shift()!;

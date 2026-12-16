@@ -1,7 +1,7 @@
 import type { World } from './types';
 
 /** Versión del contenido integrado. Un pack descargado la sustituye si es mayor. */
-export const CONTENT_VERSION = 15;
+export const CONTENT_VERSION = 16;
 
 /**
  * MUNDO I — EL DESPERTAR DEL CÓDIGO
@@ -223,6 +223,7 @@ export const mundo1: World = {
               title: '¿Cuánto cabe aquí?',
               minutes: 15,
               xp: 10,
+              tallerTab: 'guias',
               theory: [
                 { kind: 'nex', text: 'Hemos rescatado una memoria portátil del almacén y aquí viene la pregunta de supervivencia: ¿cuántos archivos del mundo anterior caben en ella? ¿Hay sitio para el archivo de cultivos, los mapas y los manuales médicos? Para responder necesitas la escalera de las unidades. Es corta, pero hay que subirla en orden.' },
                 { kind: 'h', text: 'La escalera de las unidades' },
@@ -267,6 +268,7 @@ export const mundo1: World = {
               title: 'Todo son números',
               minutes: 18,
               xp: 15,
+              tallerTab: 'conversor',
               theory: [
                 { kind: 'nex', text: 'Entre los bancos rescatados hay tres fragmentos del mundo anterior: un mensaje, una foto y un texto en varios idiomas. Nadie del asentamiento sabe leerlos. Y aquí viene el momento de magia real: las palabras que estás leyendo, las fotos del mundo anterior, mi voz en esta terminal… todo, absolutamente todo, son números. Ceros y unos ordenados con mucho cuidado. Aprende esto y podrás decodificar los fragmentos.' },
                 { kind: 'h', text: '¿Cómo se guarda una letra?' },
@@ -324,6 +326,7 @@ export const mundo1: World = {
               title: 'Contar como una máquina',
               minutes: 25,
               xp: 15,
+              tallerTab: 'conversor',
               theory: [
                 { kind: 'nex', text: 'Hemos llegado al corazón del sector: el reactor. Su consola funciona, pero no muestra letras, solo columnas de ceros y unos. Es su idioma nativo, y los antiguos lo llamaban aritmética binaria. Yo lo llamo contar con dos dedos: tú cuentas con diez dígitos porque tienes diez dedos; la máquina solo tiene dos estados, así que cuenta con dos símbolos: 0 y 1. Misma idea, otros símbolos. Si no hablas este idioma, no pasas de esta puerta. Esta lección es larga: tómate tu tiempo, es la base de todo lo que viene.' },
                 { kind: 'h', text: 'Primero: cómo cuentas tú' },
@@ -375,6 +378,7 @@ export const mundo1: World = {
               title: 'Hexadecimal: el atajo',
               minutes: 20,
               xp: 15,
+              tallerTab: 'conversor',
               theory: [
                 { kind: 'nex', text: 'Ya lees el panel principal del reactor, pero los registros de fallos tienen columnas de 32 luces: ilegibles con la presión de una alarma sonando. Confesión de máquina: los números binarios largos son ilegibles hasta para mí, y yo SOY una máquina. Los ingenieros antiguos pensaban lo mismo, así que inventaron un atajo elegante para sus manuales y paneles auxiliares: el hexadecimal.' },
                 { kind: 'h', text: 'Base 16: dieciséis símbolos' },
@@ -422,10 +426,11 @@ export const mundo1: World = {
               title: 'Práctica: el Conversor del Taller',
               minutes: 25,
               xp: 20,
+              tallerTab: 'conversor',
               theory: [
                 { kind: 'nex', text: 'El reactor acepta ya cinco calibraciones. Podría calcular los códigos yo mismo, pero la máquina registra quién los introduce: tiene que hacerlos el operador humano. Y la teoría sin práctica se olvida en dos días —yo mismo tardé ciclos enteros en dominar estas conversiones, y estoy HECHO de números—. Así que esta lección se hace con las manos: el Conversor del Taller es una réplica exacta de la consola del reactor, construida para entrenar sin riesgo.' },
                 { kind: 'h', text: 'Cómo practicar con el Conversor' },
-                { kind: 'p', text: 'Abre el Taller (arriba, entre Terminal y Mentor) y entra en Conversor numérico. Escribe un número en su base y verás al instante su valor en todas las demás. Debajo tienes la tabla de divisiones sucesivas y la descomposición por valor posicional: son tu rayo X de lo que está pasando dentro del número.' },
+                { kind: 'p', text: 'Pulsa el botón «Ir al taller»: se abrirá el Conversor numérico y podrás volver con «Volver al ejercicio» sin perder tu lugar. Escribe un número en su base y verás al instante su valor en todas las demás. Debajo tienes la tabla de divisiones sucesivas y la descomposición por valor posicional: son tu rayo X de lo que está pasando dentro del número.' },
                 { kind: 'p', text: 'El método que te propongo tiene tres pasos: 1) haz la conversión a mano, en papel, con las divisiones o los valores posicionales; 2) escribe tu resultado en el ejercicio; 3) compruébalo con el Conversor. Si fallaste, mira la tabla de divisiones paso a paso y encuentra exactamente dónde te equivocaste.' },
                 { kind: 'p', text: 'Y no te saltes el laboratorio de bits que hay debajo: enciende y apaga los 8 interruptores y observa cómo cambian a la vez el decimal, el hexadecimal y la letra ASCII. Enciende solo el primero (128), luego solo el último (1), luego todos. Cinco minutos de juego ahí enseñan más que una hora de lectura.' },
                 { kind: 'tip', text: 'Los ejercicios de esta lección están pensados para resolverse con el Conversor al lado. Úsalo sin vergüenza: los ingenieros profesionales también verifican sus cuentas. Lo importante es que primero lo intentes a mano.' },
@@ -473,6 +478,7 @@ export const mundo1: World = {
               title: 'Algoritmos: recetas para máquinas',
               minutes: 25,
               xp: 15,
+              tallerTab: 'flujo',
               theory: [
                 { kind: 'nex', text: 'Reactor calibrado. Pero falta lo más importante: el programa de control que lo regula solo. Ese programa se borró en la guerra… porque era parte de MI memoria, y aún no la he recuperado. No puedo reescribirlo por ti. Lo bueno es que los antiguos dejaron su método para diseñar programas antes de escribir código: el algoritmo. Todo lo que has visto —hardware, memoria, binario— es el cuerpo de la máquina; lo que le falta es el alma, y esa la pones tú. Esta es la lección más importante del sector, léela despacio.' },
                 { kind: 'h', text: 'Qué es un algoritmo' },
@@ -537,10 +543,11 @@ export const mundo1: World = {
               title: 'Práctica: flujogramas en el Taller',
               minutes: 30,
               xp: 20,
+              tallerTab: 'flujo',
               theory: [
                 { kind: 'nex', text: 'El simulador de flujogramas del Taller es el banco de pruebas del reactor: lo que funcione aquí funcionará allí, y lo que explote aquí no explotará en nuestra cara. Vas a diseñar el algoritmo de control, probarlo hasta que funcione y solo entonces lo cargaremos en el reactor real. Un flujograma que no has ejecutado es solo un dibujo bonito.' },
                 { kind: 'h', text: 'Misión 1: observa' },
-                { kind: 'p', text: 'Abre Taller → Flujogramas y carga el ejemplo «El mayor de dos números». Ejecútalo primero con el botón Ejecutar y luego con Paso a paso, mirando cómo cambian las variables a y b en la tabla de la derecha. El rombo decide qué camino toma la flecha: eso es una selección, viviendo y funcionando.' },
+                { kind: 'p', text: 'Pulsa «Ir al taller» y se abrirá Flujogramas: carga «El mayor de dos números». Ejecútalo primero con el botón Ejecutar y luego con Paso a paso, mirando el bloque iluminado y cómo cambian las variables a y b en la tabla de la derecha. El rombo decide qué camino toma la flecha: eso es una selección, viviendo y funcionando. Cuando termines, pulsa «Volver al ejercicio» para retomar esta lección justo donde la dejaste.' },
                 { kind: 'h', text: 'Misión 2: modifica' },
                 { kind: 'p', text: 'Ahora carga «Contar del 1 al 5». Fíjate bien: la variable c empieza en 1; el rombo pregunta si c <= 5; si sí, escribe, luego c = c + 1 y la flecha VUELVE al rombo. Eso es una iteración con un contador, la estructura más usada de la programación. Cambia la condición a c <= 10 (haz clic en el rombo y edita su texto) y ejecútalo: acabas de modificar tu primer algoritmo.' },
                 { kind: 'h', text: 'Misión 3: construye' },

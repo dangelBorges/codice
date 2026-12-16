@@ -1,10 +1,10 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  Play, StepForward, Square, Trash2, FilePlus2, FolderOpen, MousePointer2,
+  Play, StepForward, Square, Trash2, FilePlus2, FolderOpen, MousePointer2, Wand2,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import {
-  executeFlow, flowId, validateFlow, FLOW_EJEMPLOS,
+  executeFlow, entradaVarName, flowId, validateFlow, FLOW_EJEMPLOS,
   type FlowChart, type FlowNode, type FlowNodeType, type FlowEvent,
 } from '@/lib/flowEngine';
 import { displayValue, type ExprValue } from '@/lib/expr';
@@ -24,19 +24,42 @@ const NODE_STYLE: Record<FlowNodeType, { w: number; h: number; label: string; hi
 interface RunState {
   status: 'idle' | 'running' | 'paused' | 'done';
   current: string | null;
+  prev: string | null;
+  decision: { nodeId: string; result: boolean } | null;
   vars: Record<string, ExprValue>;
   output: string[];
   error: { nodeId: string | null; message: string } | null;
 }
 
-const IDLE_RUN: RunState = { status: 'idle', current: null, vars: {}, output: [], error: null };
+const IDLE_RUN: RunState = {
+  status: 'idle', current: null, prev: null, decision: null, vars: {}, output: [], error: null,
+};
+
+function loadSaved(): FlowChart {
+  try {
+    const raw = localStorage.getItem(LS_KEY);
+    if (raw) {
+      const c = JSON.parse(raw) as FlowChart;
+      if (Array.isArray(c.nodes) && Array.isArray(c.edges)) return c;
+    }
+  } catch { /* corrupto → ejemplo */ }
+  return structuredClone(FLOW_EJEMPLOS[0].chart);
+}
+
+function matchEjemplo(chart: FlowChart) {
+  return FLOW_EJEMPLOS.find(
+    (e) =>
+      e.chart.nodes.length === chart.nodes.length &&
+      e.chart.nodes.every((en) => chart.nodes.some((n) => n.type === en.type && n.text === en.text))
+  );
+}
 
 export function FlowBuilder() {
   const [chart, setChart] = useState<FlowChart>(() => loadSaved());
   const [selected, setSelected] = useState<string | null>(null);
   const [selectedEdge, setSelectedEdge] = useState<string | null>(null);
   const [connecting, setConnecting] = useState<{ from: string; label?: 'si' | 'no' } | null>(null);
-  const [inputs, setInputs] = useState('');
+  const [inputs, setInputs] = useState(() => matchEjemplo(chart)?.inputs.join('\n') ?? '');
   const [run, setRun] = useState<RunState>(IDLE_RUN);
   const genRef = useRef<Generator<FlowEvent> | null>(null);
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
@@ -52,17 +75,6 @@ export function FlowBuilder() {
   }, [chart]);
 
   useEffect(() => () => { if (timerRef.current) clearInterval(timerRef.current); }, []);
-
-  function loadSaved(): FlowChart {
-    try {
-      const raw = localStorage.getItem(LS_KEY);
-      if (raw) {
-        const c = JSON.parse(raw) as FlowChart;
-        if (Array.isArray(c.nodes) && Array.isArray(c.edges)) return c;
-      }
-    } catch { /* corrupto → ejemplo */ }
-    return structuredClone(FLOW_EJEMPLOS[0].chart);
-  }
 
   /* ---------- edición ---------- */
   const addNode = (type: FlowNodeType) => {
@@ -159,8 +171,6 @@ export function FlowBuilder() {
 
   const stepOnce = useCallback((): boolean => {
     if (!genRef.current) return false;
-    const vars: Record<string, ExprValue> = {};
-    let output: string[] = [];
     // consume eventos hasta el siguiente 'enter' (incluido) o fin
     let entered: string | null = null;
     const res = { done: false };
@@ -179,13 +189,16 @@ export function FlowBuilder() {
         if (ev.kind === 'output') next.output.push(ev.line);
         if (ev.kind === 'assign') next.vars[ev.varName] = ev.value;
         if (ev.kind === 'input') next.vars[ev.varName] = ev.value;
+        if (ev.kind === 'decision') next.decision = { nodeId: ev.nodeId, result: ev.result };
         if (ev.kind === 'error') next.error = { nodeId: ev.nodeId, message: ev.message };
       }
-      if (entered) next.current = entered;
+      if (entered) {
+        next.prev = r.current;
+        next.current = entered;
+      }
       if (res.done) next.status = 'done';
       return next;
     });
-    void vars; void output;
     return !res.done;
   }, []);
 
@@ -233,7 +246,28 @@ export function FlowBuilder() {
   };
 
   /* Centrado inicial (diagrama de ejemplo cargado por defecto) */
-  useEffect(() => { centerCanvas(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { centerCanvas(); }, []);
+
+  /* Durante la ejecución, el lienzo sigue al bloque activo sin mover la página */
+  const currentNodeId = run.current;
+  useEffect(() => {
+    const c = canvasRef.current;
+    if (!c || !currentNodeId) return;
+    const node = chart.nodes.find((n) => n.id === currentNodeId);
+    if (!node) return;
+    const st = NODE_STYLE[node.type];
+    const pad = 28;
+    if (node.x < c.scrollLeft + pad) {
+      c.scrollTo({ left: Math.max(0, node.x - pad), behavior: 'smooth' });
+    } else if (node.x + st.w > c.scrollLeft + c.clientWidth - pad) {
+      c.scrollTo({ left: node.x + st.w - c.clientWidth + pad, behavior: 'smooth' });
+    }
+    if (node.y < c.scrollTop + pad) {
+      c.scrollTo({ top: Math.max(0, node.y - pad), behavior: 'smooth' });
+    } else if (node.y + st.h > c.scrollTop + c.clientHeight - pad) {
+      c.scrollTo({ top: node.y + st.h - c.clientHeight + pad, behavior: 'smooth' });
+    }
+  }, [currentNodeId, chart.nodes]);
 
   const loadExample = (i: number) => {
     resetRun();
@@ -257,6 +291,32 @@ export function FlowBuilder() {
   const midRun = run.status === 'running' || run.status === 'paused';
   const selNode = selected ? nodeById.get(selected) : null;
   const selEdge = selectedEdge ? chart.edges.find((e) => e.id === selectedEdge) : null;
+
+  const inputNodes = useMemo(() => chart.nodes.filter((n) => n.type === 'entrada'), [chart.nodes]);
+  const inputVars = useMemo(() => inputNodes.map((n) => entradaVarName(n.text) ?? 'valor'), [inputNodes]);
+  const ejemploInputs = useMemo(
+    () => inputVars.map((_, i) => (i === 0 ? '8' : i === 1 ? '3' : String(i + 1))),
+    [inputVars]
+  );
+  const ejemploDelDiagrama = useMemo(() => {
+    const ej = matchEjemplo(chart);
+    return ej && ej.inputs.length > 0 ? ej.inputs : null;
+  }, [chart]);
+  const valoresEjemplo = ejemploDelDiagrama ?? ejemploInputs;
+
+  // Flechas recorridas: la última decisión (SÍ/NO) o el paso anterior → actual
+  const activeEdges = new Set<string>();
+  if (run.status !== 'idle') {
+    for (const e of chart.edges) {
+      if (run.decision && e.from === run.decision.nodeId && e.label === (run.decision.result ? 'si' : 'no')) {
+        activeEdges.add(e.id);
+      } else if (run.prev && run.current && e.from === run.prev && e.to === run.current && e.from !== run.decision?.nodeId) {
+        activeEdges.add(e.id);
+      }
+    }
+  }
+  const currentNode = run.current ? nodeById.get(run.current) : null;
+  const decisionNode = run.decision ? nodeById.get(run.decision.nodeId) : null;
 
   return (
     <div className="flow">
@@ -298,6 +358,9 @@ export function FlowBuilder() {
               <marker id="flow-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
                 <path d="M 0 1 L 9 5 L 0 9 z" fill="var(--cian)" />
               </marker>
+              <marker id="flow-arrow-active" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                <path d="M 0 1 L 9 5 L 0 9 z" fill="var(--ambar)" />
+              </marker>
             </defs>
             {chart.edges.map((e) => {
               const a = nodeById.get(e.from)!;
@@ -311,18 +374,20 @@ export function FlowBuilder() {
               const my = (y1 + y2) / 2;
               const color = e.label === 'si' ? 'var(--verde, #55D69A)' : e.label === 'no' ? 'var(--rojo, #F15D65)' : 'var(--cian)';
               const active = selectedEdge === e.id;
+              const traversed = activeEdges.has(e.id);
               return (
                 <g key={e.id} onClick={() => { setSelectedEdge(e.id); setSelected(null); }} style={{ cursor: 'pointer' }}>
                   <path
                     d={`M ${x1} ${y1} C ${x1} ${my}, ${x2} ${my}, ${x2} ${y2}`}
                     fill="none"
-                    stroke={color}
-                    strokeWidth={active ? 3 : 1.6}
-                    markerEnd="url(#flow-arrow)"
-                    opacity={active ? 1 : 0.75}
+                    stroke={traversed ? 'var(--ambar)' : color}
+                    strokeWidth={active || traversed ? 3 : 1.6}
+                    markerEnd={traversed ? 'url(#flow-arrow-active)' : 'url(#flow-arrow)'}
+                    opacity={active || traversed ? 1 : 0.75}
+                    className={traversed ? 'flow-edge-active' : undefined}
                   />
                   {e.label && (
-                    <text x={(x1 + x2) / 2 + 8} y={my} fill={color} fontSize="11" fontFamily="Orbitron" fontWeight="700">
+                    <text x={(x1 + x2) / 2 + 8} y={my} fill={traversed ? 'var(--ambar)' : color} fontSize="11" fontFamily="Orbitron" fontWeight="700">
                       {e.label === 'si' ? 'SÍ' : 'NO'}
                     </text>
                   )}
@@ -343,10 +408,13 @@ export function FlowBuilder() {
                 onPointerDown={(e) => onNodePointerDown(e, n.id)}
                 role="button"
                 tabIndex={0}
+                aria-current={isCurrent ? 'step' : undefined}
                 aria-label={`Bloque ${st.label}: ${n.text || '(vacío)'}`}
               >
-                <div className="flow-node-text">
-                  {n.type === 'inicio' || n.type === 'fin' ? NODE_STYLE[n.type].label : (n.text || <em>{st.label}</em>)}
+                <div className="flow-node-shape">
+                  <div className="flow-node-text">
+                    {n.type === 'inicio' || n.type === 'fin' ? NODE_STYLE[n.type].label : (n.text || <em>{st.label}</em>)}
+                  </div>
                 </div>
                 {/* puertos de conexión */}
                 {n.type !== 'fin' && n.type !== 'decision' && (
@@ -439,19 +507,46 @@ export function FlowBuilder() {
               <span className="kicker" style={{ fontSize: 10 }}>SIMULADOR</span>
             </div>
             <div className="px-4 py-3">
-              <label className="flow-stdin-label">
-                Entradas preparadas (una por línea, en orden):
+              <div className="flow-stdin-head">
+                <p className="flow-stdin-title">Entradas preparadas</p>
+                {inputVars.length === 0 ? (
+                  <p className="flow-stdin-help">
+                    Este flujograma no tiene bloques de entrada: no necesitas escribir nada, pulsa <strong>Ejecutar</strong> o <strong>Paso a paso</strong>.
+                  </p>
+                ) : (
+                  <>
+                    <p className="flow-stdin-help">
+                      Introduce <strong>{inputVars.length} {inputVars.length === 1 ? 'entrada' : 'entradas'}</strong>, <strong>una por línea</strong> y en este orden:
+                    </p>
+                    <ol className="flow-stdin-list">
+                      {inputVars.map((v, i) => (
+                        <li key={inputNodes[i].id}>
+                          Línea {i + 1} → <code>{v}</code> <span>(ej.: {valoresEjemplo[i]})</span>
+                        </li>
+                      ))}
+                    </ol>
+                    <button
+                      type="button"
+                      className="flow-stdin-fill"
+                      onClick={() => { setInputs(valoresEjemplo.join('\n')); playSound('blip'); }}
+                      disabled={midRun}
+                    >
+                      <Wand2 className="h-3 w-3" aria-hidden="true" />
+                      Rellenar ejemplo ({valoresEjemplo.join(' y ')})
+                    </button>
+                  </>
+                )}
                 <textarea
                   value={inputs}
                   onChange={(e) => setInputs(e.target.value)}
-                  rows={2}
+                  rows={Math.max(2, Math.min(inputVars.length, 5))}
                   spellCheck={false}
                   disabled={midRun}
-                  placeholder={'8\n3'}
-                  aria-label="Entradas para el flujo"
-                  className="flow-ins-text mt-1"
+                  placeholder={inputVars.length > 0 ? valoresEjemplo.join('\n') : 'Sin entradas necesarias'}
+                  aria-label="Entradas para el flujo, una por línea y en orden"
+                  className="flow-ins-text mt-1.5"
                 />
-              </label>
+              </div>
               <div className="mt-2.5 flex flex-wrap gap-2">
                 {run.status === 'idle' || run.status === 'done' ? (
                   <>
@@ -473,6 +568,18 @@ export function FlowBuilder() {
                   </>
                 )}
               </div>
+
+              {currentNode && run.status !== 'idle' && (
+                <p className="flow-current-hint mt-3">
+                  ▸ Paso actual: <strong>{currentNode.type === 'inicio' || currentNode.type === 'fin' ? NODE_STYLE[currentNode.type].label : currentNode.text}</strong>
+                </p>
+              )}
+
+              {decisionNode && run.decision && (
+                <p className="flow-decision mt-2">
+                  Rombo «{decisionNode.text}» → <strong className={run.decision.result ? 'si' : 'no'}>{run.decision.result ? 'SÍ' : 'NO'}</strong>
+                </p>
+              )}
 
               {Object.keys(run.vars).length > 0 && (
                 <div className="flow-vars mt-3">

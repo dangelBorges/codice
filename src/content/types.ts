@@ -37,6 +37,8 @@ export interface InputExercise {
 
 export type Exercise = QuizExercise | CodeExercise | InputExercise;
 
+export type TallerTab = 'conversor' | 'flujo' | 'ecuaciones' | 'guias';
+
 export interface Lesson {
   id: string;
   title: string;
@@ -46,6 +48,8 @@ export interface Lesson {
   theory: Block[];
   /** Set de ejercicios: se superan en orden y la lección se completa al superar el último. */
   exercises: Exercise[];
+  /** Si la lección practica con el Taller, pestaña que abre el botón «Ir al taller». */
+  tallerTab?: TallerTab;
 }
 
 export interface Mission {
