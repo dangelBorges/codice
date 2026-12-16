@@ -164,7 +164,7 @@ function CodePanel({
   };
 
   return (
-    <div className="flex h-full flex-col">
+    <div className="flex h-full min-h-0 flex-col">
       <div className="border-b border-[var(--linea)] px-5 py-3.5">
         <p className="mb-1.5 font-code text-[10px] uppercase tracking-[0.3em] text-[var(--ambar)]">
           ▸ La misión pide
@@ -191,7 +191,7 @@ function CodePanel({
         </span>
       </div>
 
-      <div className="min-h-[200px] flex-1">
+      <div className="h-[240px] shrink-0 sm:h-[280px] lg:h-auto lg:min-h-[200px] lg:flex-1">
         <Editor
           height="100%"
           defaultLanguage="python"
@@ -863,7 +863,7 @@ export function LessonView({
 
         <section
           aria-label="Ejercicio"
-          className={`hud-panel min-h-0 overflow-y-auto console-scroll${tab === 'ejercicio' ? '' : ' hidden'} lg:block`}
+          className={`hud-panel min-h-0 overflow-y-auto console-scroll${tab === 'ejercicio' ? '' : ' hidden'} lg:flex lg:flex-col`}
         >
           <div className="panel-head">
             <span className="led" style={{ background: 'var(--ambar)', boxShadow: '0 0 8px var(--ambar)' }} aria-hidden="true" />
@@ -898,6 +898,7 @@ export function LessonView({
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
               transition={{ duration: 0.16 }}
+              className="lg:flex lg:min-h-0 lg:flex-1 lg:flex-col"
             >
               {exercise.type === 'code' && (
                 <CodePanel
