@@ -46,7 +46,8 @@ function validExercise(e: unknown): e is Exercise {
         isStr(o.prompt) &&
         typeof o.starterCode === 'string' &&
         isStr(o.expectedOutput) &&
-        isStr(o.hint) &&
+        (isStr(o.hint) ||
+          (isArr(o.hints) && o.hints.length === 3 && o.hints.every((x) => typeof x === 'string'))) &&
         (o.stdin === undefined || (isArr(o.stdin) && o.stdin.every((x) => typeof x === 'string')))
       );
     case 'input':

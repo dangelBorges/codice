@@ -21,7 +21,10 @@ export interface CodeExercise {
   starterCode: string;
   /** Salida exacta esperada (se normaliza espacio final por línea). */
   expectedOutput: string;
-  hint: string;
+  /** Pista única (formato clásico). Obligatoria si no se definen `hints`. */
+  hint?: string;
+  /** Tres niveles de ayuda progresiva: 1) idea, 2) dónde mirar, 3) paso a paso. */
+  hints?: [string, string, string];
   /** Respuestas que la plataforma escribe cuando el programa llama a input(). */
   stdin?: string[];
 }

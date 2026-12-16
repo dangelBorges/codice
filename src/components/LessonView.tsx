@@ -107,9 +107,11 @@ function CodePanel({
   const [pyStatus, setPyStatus] = useState<'loading' | 'ready' | 'error'>('loading');
   const [check, setCheck] = useState<CheckState>('idle');
   const [lastHadError, setLastHadError] = useState(false);
-  const [showHint, setShowHint] = useState(false);
+  const nivelesPista = exercise.hints ?? (exercise.hint ? [exercise.hint] : []);
+  const [pistasVisibles, setPistasVisibles] = useState(0);
   const [ranEmpty, setRanEmpty] = useState(false);
   const consoleRef = useRef<HTMLDivElement>(null);
+  const etiquetasPista = ['Idea', 'Dónde mirar', 'Paso a paso'];
 
   useEffect(() => {
     let cancelled = false;
@@ -233,19 +235,34 @@ function CodePanel({
           Comprobar
         </button>
         <button
-          onClick={() => setShowHint((v) => !v)}
+          onClick={() =>
+            setPistasVisibles((v) => (v < nivelesPista.length ? v + 1 : 0))
+          }
           className="btn-hud btn--ghost ml-auto"
-          aria-expanded={showHint}
-          style={showHint ? { boxShadow: 'inset 0 0 0 1px var(--ambar)', color: 'var(--ambar)' } : undefined}
+          aria-expanded={pistasVisibles > 0}
+          style={pistasVisibles > 0 ? { boxShadow: 'inset 0 0 0 1px var(--ambar)', color: 'var(--ambar)' } : undefined}
         >
           <Lightbulb className="h-3.5 w-3.5" aria-hidden="true" />
-          Pista
+          {pistasVisibles === 0
+            ? 'Pista'
+            : pistasVisibles < nivelesPista.length
+              ? `Pista ${pistasVisibles + 1} de ${nivelesPista.length}`
+              : 'Ocultar pistas'}
         </button>
       </div>
 
-      {showHint && (
-        <div className="border-t border-[var(--linea)] bg-[rgba(242,184,75,0.06)] px-5 py-3">
-          <p className="text-sm italic text-foreground/85">{exercise.hint}</p>
+      {pistasVisibles > 0 && (
+        <div className="space-y-2.5 border-t border-[var(--linea)] bg-[rgba(242,184,75,0.06)] px-5 py-3">
+          {nivelesPista.slice(0, pistasVisibles).map((h, i) => (
+            <div key={i}>
+              {nivelesPista.length > 1 && (
+                <p className="font-code text-[10px] uppercase tracking-[0.25em] text-[var(--ambar)]">
+                  Pista {i + 1} · {etiquetasPista[i] ?? `Nivel ${i + 1}`}
+                </p>
+              )}
+              <p className="mt-0.5 text-sm italic text-foreground/85">{h}</p>
+            </div>
+          ))}
         </div>
       )}
 
