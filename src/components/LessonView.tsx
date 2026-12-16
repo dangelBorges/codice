@@ -1,15 +1,17 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Editor from '@monaco-editor/react';
 import { ArrowLeft, ArrowRight, Play, CheckCircle2, Lightbulb, CircleDashed, Loader2, Cpu, Zap, Wrench, ScrollText } from 'lucide-react';
 import { toast } from 'sonner';
 import { motion, AnimatePresence } from 'motion/react';
 import type { Lesson, Mission, Block, CodeExercise, InputExercise, TallerTab } from '@/content/types';
 import { runner } from '@/lib/pyodideRunner';
-import { useProgress } from '@/store/progress';
-import { NexCore } from '@/components/hud/NexCore';
+import { starsOf, useProgress } from '@/store/progress';
+import { NexCore, type NexEstado } from '@/components/hud/NexCore';
 import { NexVoice } from '@/components/hud/NexVoice';
 import { SceneBackdrop } from '@/components/hud/SceneBackdrop';
 import { RestauradorPanel } from '@/components/RestauradorPanel';
+import { StarRating } from '@/components/hud/StarRating';
+import { calcularEstrellas, STAR_LABELS, type AttemptEvent } from '@/lib/mastery';
 import { sceneForMission } from '@/lib/scenes';
 import { playSound } from '@/lib/sound';
 import { BossCinematic } from '@/components/hud/BossCinematic';
@@ -43,7 +45,7 @@ function buildRunnableCode(userCode: string, stdin?: string[]): string {
 
 /* ---------- bloques de teoría ---------- */
 
-function TheoryBlock({ block }: { block: Block }) {
+function TheoryBlock({ block, nexEstado = 'habla' }: { block: Block; nexEstado?: NexEstado }) {
   if (block.kind === 'h')
     return <h3 className="mt-6 text-xl text-[var(--cian)] first:mt-0">{block.text}</h3>;
   if (block.kind === 'p')
@@ -56,10 +58,16 @@ function TheoryBlock({ block }: { block: Block }) {
     );
   if (block.kind === 'nex')
     return (
-      <div className="hud-panel relative mt-4 first:mt-0">
-        <div className="px-4 py-3 pl-[74px]">
-          <div className="absolute left-3.5 top-1/2 -translate-y-1/2" aria-hidden="true">
-            <NexCore estado="habla" size={46} />
+      <div className={`hud-panel nex-transmission relative mt-4 first:mt-0${nexEstado === 'exito' ? ' nex-transmission--exito' : ''}`}>
+        <div className="px-4 py-3 pl-[76px] sm:pl-[102px]">
+          <div className="nex-transmission-glow" aria-hidden="true" />
+          <div className="absolute left-2 top-1/2 -translate-y-1/2 sm:left-3.5" aria-hidden="true">
+            <div className="sm:hidden">
+              <NexCore estado={nexEstado} size={60} detailed />
+            </div>
+            <div className="hidden sm:block">
+              <NexCore estado={nexEstado} size={76} detailed />
+            </div>
           </div>
           <p className="flex items-center gap-2 font-code text-[11px] uppercase tracking-[0.25em] text-[var(--cian)]">
             NEX ▸ transmisión <NexVoice />
@@ -93,12 +101,14 @@ function CodePanel({
   onPass,
   onContinue,
   continueLabel,
+  onAttempt,
 }: {
   exercise: CodeExercise;
   pathHint: string;
   onPass: () => void;
   onContinue: () => void;
   continueLabel: string;
+  onAttempt?: (ev: AttemptEvent) => void;
 }) {
   const registerRun = useProgress((s) => s.registerRun);
   const [code, setCode] = useState(exercise.starterCode);
@@ -153,11 +163,15 @@ function CodePanel({
         setCheck(passed ? 'pass' : 'fail');
         playSound(passed ? 'success' : 'error');
         if (passed) onPass();
+        else onAttempt?.({ type: 'fail' });
       }
     } catch {
       setOutput('El intérprete no respondió. Inténtalo de nuevo.');
       setLastHadError(true);
-      if (verify) setCheck('fail');
+      if (verify) {
+        setCheck('fail');
+        onAttempt?.({ type: 'fail' });
+      }
     } finally {
       setRunning(false);
     }
@@ -236,7 +250,11 @@ function CodePanel({
         </button>
         <button
           onClick={() =>
-            setPistasVisibles((v) => (v < nivelesPista.length ? v + 1 : 0))
+            setPistasVisibles((v) => {
+              const next = v < nivelesPista.length ? v + 1 : 0;
+              if (next > 0) onAttempt?.({ type: 'hint', level: next });
+              return next;
+            })
           }
           className="btn-hud btn--ghost ml-auto"
           aria-expanded={pistasVisibles > 0}
@@ -363,11 +381,13 @@ function InputPanel({
   onPass,
   onContinue,
   continueLabel,
+  onAttempt,
 }: {
   exercise: InputExercise;
   onPass: () => void;
   onContinue: () => void;
   continueLabel: string;
+  onAttempt?: (ev: AttemptEvent) => void;
 }) {
   const [value, setValue] = useState('');
   const [state, setState] = useState<'idle' | 'wrong' | 'correct'>('idle');
@@ -380,6 +400,7 @@ function InputPanel({
     setState(ok ? 'correct' : 'wrong');
     playSound(ok ? 'success' : 'error');
     if (ok) onPass();
+    else onAttempt?.({ type: 'fail' });
   };
 
   // Igual que en el quiz: la explicación y el botón no deben quedar bajo el pliegue
@@ -474,11 +495,13 @@ function QuizPanel({
   onPass,
   onContinue,
   continueLabel,
+  onAttempt,
 }: {
   exercise: Extract<Lesson['exercises'][number], { type: 'quiz' }>;
   onPass: () => void;
   onContinue: () => void;
   continueLabel: string;
+  onAttempt?: (ev: AttemptEvent) => void;
 }) {
   const quiz = exercise;
   // Barajamos una vez al montar el ejercicio para que la posición de la
@@ -504,6 +527,7 @@ function QuizPanel({
     setSelected(i);
     playSound(i === correcta ? 'success' : 'error');
     if (i === correcta) onPass();
+    else onAttempt?.({ type: 'fail' });
   };
 
   // Al responder, la explicación y el botón de continuar pueden quedar
@@ -616,9 +640,13 @@ export function LessonView({
   const lesson: Lesson = mission.lessons[idx];
   const scene = sceneForMission(mission.id);
   const completedLessons = useProgress((s) => s.completedLessons);
+  const lessonStars = useProgress((s) => s.lessonStars);
   const completeLesson = useProgress((s) => s.completeLesson);
+  const recordLessonStars = useProgress((s) => s.recordLessonStars);
   const passed = completedLessons.includes(lesson.id);
   const [justPassed, setJustPassed] = useState(false);
+  const [lastEarned, setLastEarned] = useState<number | null>(null);
+  const statsRef = useRef({ maxHint: 0, fails: 0 });
   const passBoxRef = useRef<HTMLDivElement>(null);
   const [exIdx, setExIdx] = useState(() =>
     Math.max(0, Math.min(initialExerciseIdx, Math.max(0, startLesson.exercises.length - 1)))
@@ -632,10 +660,16 @@ export function LessonView({
     onPositionChange?.({ lessonId: lesson.id, exIdx, tab });
   }, [lesson.id, exIdx, tab, onPositionChange]);
 
-  // Blip de NEX al cargar una nueva lección
+  // Blip de NEX y reinicio de la traza de maestría al cambiar de lección
   useEffect(() => {
+    statsRef.current = { maxHint: 0, fails: 0 };
     playSound('blip');
   }, [lesson.id]);
+
+  const handleAttempt = useCallback((ev: AttemptEvent) => {
+    if (ev.type === 'hint') statsRef.current.maxHint = Math.max(statsRef.current.maxHint, ev.level);
+    else statsRef.current.fails += 1;
+  }, []);
 
   const exercises = lesson.exercises;
   const exercise = exercises[Math.min(exIdx, exercises.length - 1)];
@@ -645,6 +679,7 @@ export function LessonView({
 
   const goToLesson = (i: number) => {
     setJustPassed(false);
+    setLastEarned(null);
     setIdx(i);
     setExIdx(0);
     setTab('teoria');
@@ -652,7 +687,11 @@ export function LessonView({
 
   const handlePass = () => {
     const res = completeLesson(lesson.id, lesson.xp);
+    const { maxHint, fails } = statsRef.current;
+    const earned = calcularEstrellas(maxHint, fails);
+    const starRes = recordLessonStars(lesson.id, earned);
     setJustPassed(true);
+    setLastEarned(earned);
     // Al superar la lección, el aviso de éxito vive en el panel de teoría
     setTab('teoria');
     playSound(res.alreadyDone ? 'success' : 'fanfare');
@@ -666,6 +705,10 @@ export function LessonView({
           duration: 6000,
         });
       }
+    } else if (starRes.improved && starRes.previous > 0) {
+      toast.success(`¡Nueva mejor marca: ${earned} ${earned === 1 ? 'estrella' : 'estrellas'}!`, {
+        description: STAR_LABELS[earned],
+      });
     }
     setTimeout(() => passBoxRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 100);
   };
@@ -797,7 +840,7 @@ export function LessonView({
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: Math.min(i * 0.07, 0.6), duration: 0.38, ease: [0.22, 1, 0.36, 1] }}
               >
-                <TheoryBlock block={b} />
+                <TheoryBlock block={b} nexEstado={justPassed ? 'exito' : 'habla'} />
               </motion.div>
             ))}
 
@@ -843,6 +886,17 @@ export function LessonView({
                     ? 'Has completado todas las lecciones de esta misión. El sector continúa en el mapa.'
                     : 'Puedes repasar la teoría o avanzar al siguiente registro del Códice.'}
                 </p>
+                {(() => {
+                  const shownStars = lastEarned ?? starsOf(lessonStars, completedLessons, lesson.id);
+                  return (
+                    <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1">
+                      <StarRating value={shownStars} size={16} />
+                      <span className="font-code text-[10px] uppercase tracking-[0.18em] text-[var(--ambar)]">
+                        {STAR_LABELS[shownStars]}
+                      </span>
+                    </div>
+                  );
+                })()}
                 {lesson.fragmento && (
                   <p className="mt-2.5 flex items-center gap-2 border border-[rgba(0,217,245,0.25)] bg-[#050E15]/70 px-3 py-2 text-xs text-[#BFE9F2]">
                     <ScrollText className="h-3.5 w-3.5 shrink-0 text-[var(--cian)]" aria-hidden="true" />
@@ -907,6 +961,7 @@ export function LessonView({
                   onPass={() => {}}
                   onContinue={handleExerciseContinue}
                   continueLabel={continueLabel}
+                  onAttempt={handleAttempt}
                 />
               )}
               {exercise.type === 'input' && (
@@ -915,6 +970,7 @@ export function LessonView({
                   onPass={() => {}}
                   onContinue={handleExerciseContinue}
                   continueLabel={continueLabel}
+                  onAttempt={handleAttempt}
                 />
               )}
               {exercise.type === 'quiz' && (
@@ -923,6 +979,7 @@ export function LessonView({
                   onPass={() => {}}
                   onContinue={handleExerciseContinue}
                   continueLabel={continueLabel}
+                  onAttempt={handleAttempt}
                 />
               )}
               {exercise.type === 'restaurador' && (

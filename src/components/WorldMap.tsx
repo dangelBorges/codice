@@ -1,7 +1,8 @@
 import { mundo1 } from '@/content/registry';
 import type { Mission } from '@/content/types';
-import { useProgress } from '@/store/progress';
+import { starsOf, useProgress } from '@/store/progress';
 import { SceneBackdrop } from '@/components/hud/SceneBackdrop';
+import { StarRating } from '@/components/hud/StarRating';
 import { sceneForZone } from '@/lib/scenes';
 import { motion } from 'motion/react';
 import { useEffect } from 'react';
@@ -109,9 +110,12 @@ function MissionCard({
   order: number;
 }) {
   const completed = useProgress((s) => s.completedLessons);
+  const lessonStars = useProgress((s) => s.lessonStars);
   const doneCount = mission.lessons.filter((l) => completed.includes(l.id)).length;
   const totalXp = mission.lessons.reduce((acc, l) => acc + l.xp, 0);
   const totalExercises = mission.lessons.reduce((acc, l) => acc + l.exercises.length, 0);
+  const maxStars = mission.lessons.length * 3;
+  const earnedStars = mission.lessons.reduce((acc, l) => acc + starsOf(lessonStars, completed, l.id), 0);
   const clickable = status === 'completed' || status === 'current' || status === 'available';
   const boss = mission.icon === 'star';
 
@@ -129,7 +133,7 @@ function MissionCard({
     : secCode;
 
   const inner = (
-    <div className={`hud-panel card${status === 'current' ? ' corners' : ''}${boss && clickable ? ' corners corners--ambar' : ''}`}>
+    <div className={`hud-panel card${status === 'current' ? ' corners' : ''}${boss && clickable ? ' corners corners--ambar' : ''}${status === 'completed' ? ' card--restored' : ''}`}>
       {(status === 'current' || (boss && clickable)) && <i className="cn" aria-hidden="true" />}
       <div className="top">
         <div>
@@ -147,6 +151,12 @@ function MissionCard({
           <span>{doneCount}/{mission.lessons.length} LECCIONES</span>
           <span>{totalExercises} EJERCICIOS</span>
           <span><b>{totalXp} XP</b></span>
+          {earnedStars > 0 && (
+            <span className="inline-flex items-center gap-1.5" title={`${earnedStars} de ${maxStars} estrellas de maestría`}>
+              <StarRating value={Math.max(1, Math.round((earnedStars / maxStars) * 3))} size={12} />
+              <b style={{ color: 'var(--ambar)' }}>{earnedStars}/{maxStars} ★</b>
+            </span>
+          )}
           {status === 'current' && (
             <div className="energy-bar energy-bar--cian" style={{ width: 120, marginLeft: 'auto' }} aria-hidden="true">
               {mission.lessons.map((l, i) => (
@@ -288,16 +298,18 @@ export function WorldMap({ onOpenMission }: { onOpenMission: (m: Mission) => voi
       {mundo1.zones.map((zone, zi) => {
         const total = zone.missions.length;
         const doneInZone = zone.missions.filter((m) => statuses[m.id] === 'completed').length;
+        const zoneRestored = total > 0 && doneInZone === total;
         // La línea de flujo cubre el tramo completado de la ruta
         const flowPct = total > 0 ? Math.min(1, (doneInZone + 0.08) / total) : 0;
         return (
-          <section className="zone" key={zone.id} aria-label={zone.title}>
+          <section className={`zone${zoneRestored ? ' zone--restored' : ''}`} key={zone.id} aria-label={zone.title}>
             {sceneForZone(zone.id) && (
               <SceneBackdrop src={sceneForZone(zone.id)!} opacity={0.55} />
             )}
             <div className="zone-head">
               <span className="zid">SECTOR {['0', '1A', '1B', '1C', '1D'][zi] ?? zi + 1}</span>
               <h2>{zone.title.toUpperCase()}</h2>
+              {zoneRestored && <span className="chip chip--exito">✓ SECTOR RESTAURADO</span>}
               {zone.weeks && <span className="weeks">{zone.weeks.toUpperCase()}</span>}
             </div>
 

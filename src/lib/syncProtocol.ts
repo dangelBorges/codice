@@ -7,6 +7,7 @@ import { useProfile } from '@/store/profile';
  * El payload es monótono: la fusión NUNCA pierde datos.
  *  - completedLessons / achievements → unión
  *  - xp / streakDays / totalRuns     → máximo
+ *  - lessonStars                     → máximo por lección
  *  - lastActiveDay                   → el más reciente
  *  - startedAt / createdAt           → el más antiguo
  *  - nombre / insignia               → del lado con updatedAt más reciente
@@ -19,6 +20,7 @@ export interface SyncPayload {
   progress: {
     xp: number;
     completedLessons: string[];
+    lessonStars?: Record<string, number>;
     streakDays: number;
     lastActiveDay: string | null;
     totalRuns: number;
@@ -43,6 +45,7 @@ export function buildPayload(deviceId: string): SyncPayload {
     progress: {
       xp: p.xp,
       completedLessons: p.completedLessons,
+      lessonStars: p.lessonStars,
       streakDays: p.streakDays,
       lastActiveDay: p.lastActiveDay,
       totalRuns: p.totalRuns,
@@ -83,6 +86,19 @@ const strMax = (a: string | null, b: string | null): string | null =>
 const strMin = (a: string | null, b: string | null): string | null =>
   !a ? b : !b ? a : a < b ? a : b;
 
+function mergeStars(
+  a: Record<string, number> | undefined,
+  b: Record<string, number> | undefined
+): Record<string, number> {
+  const out: Record<string, number> = { ...(a ?? {}) };
+  for (const [id, stars] of Object.entries(b ?? {})) {
+    if (typeof stars === 'number' && Number.isFinite(stars)) {
+      out[id] = Math.max(out[id] ?? 0, stars);
+    }
+  }
+  return out;
+}
+
 /**
  * Fusiona el payload remoto con el estado local y APLICA el resultado
  * a los stores. Devuelve el payload fusionado (para re-subirlo).
@@ -101,6 +117,7 @@ export function mergeAndApply(remote: SyncPayload, deviceId: string): SyncPayloa
     progress: {
       xp: Math.max(local.progress.xp, remote.progress.xp),
       completedLessons: [...new Set([...local.progress.completedLessons, ...remote.progress.completedLessons])],
+      lessonStars: mergeStars(local.progress.lessonStars, remote.progress.lessonStars),
       streakDays: Math.max(local.progress.streakDays, remote.progress.streakDays),
       lastActiveDay: strMax(local.progress.lastActiveDay, remote.progress.lastActiveDay),
       totalRuns: Math.max(local.progress.totalRuns, remote.progress.totalRuns),

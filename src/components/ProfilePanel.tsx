@@ -35,8 +35,10 @@ export function ProfilePanel({ onClose }: { onClose: () => void }) {
   const { name, avatarId, createdAt, achievements, updateProfile } = useProfile();
   const xp = useProgress((s) => s.xp);
   const completedLessons = useProgress((s) => s.completedLessons);
+  const lessonStars = useProgress((s) => s.lessonStars);
   const streakDays = useProgress((s) => s.streakDays);
   const totalRuns = useProgress((s) => s.totalRuns);
+  const totalStars = Object.values(lessonStars).reduce((a, b) => a + b, 0);
 
   const [editing, setEditing] = useState(false);
   const [draftName, setDraftName] = useState(name);
@@ -66,6 +68,7 @@ export function ProfilePanel({ onClose }: { onClose: () => void }) {
     { label: 'Nivel', value: level },
     { label: 'Racha', value: `${streakDays} ${streakDays === 1 ? 'día' : 'días'}` },
     { label: 'Lecciones', value: completedLessons.length },
+    { label: 'Estrellas', value: `${totalStars} ★` },
     { label: 'Ejecuciones', value: totalRuns },
     { label: 'Misiones', value: missionsCompleted(completedLessons) },
   ];

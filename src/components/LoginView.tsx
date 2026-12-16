@@ -48,7 +48,9 @@ export function LoginView() {
 
         <div className="px-6 py-6 sm:px-8">
           <div className="flex items-center gap-4">
-            <NexCore size={54} />
+            <div className="shrink-0">
+              <NexCore size={76} estado={error ? 'alerta' : busy ? 'pensando' : 'habla'} detailed />
+            </div>
             <div>
               <h1 className="font-display text-2xl leading-tight text-foreground">
                 Identifícate, operador

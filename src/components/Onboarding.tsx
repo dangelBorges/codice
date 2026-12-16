@@ -60,7 +60,14 @@ export function Onboarding() {
                 animate={{ opacity: 1, scale: 1 }}
                 transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
               >
-                <NexCore size={96} estado="habla" />
+                <div className="relative">
+                  <div
+                    className="pointer-events-none absolute inset-0 -z-10 scale-150 rounded-full opacity-70"
+                    style={{ background: 'radial-gradient(circle, rgba(0,217,245,0.22), transparent 65%)' }}
+                    aria-hidden="true"
+                  />
+                  <NexCore size={176} estado="habla" detailed />
+                </div>
               </motion.div>
               <motion.p
                 className="mt-6 font-code text-[11px] uppercase tracking-[0.4em] text-[var(--ambar)]"
