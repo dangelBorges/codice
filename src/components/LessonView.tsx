@@ -681,12 +681,15 @@ export function LessonView({
           </p>
           <h1 className="text-lg font-bold leading-tight tracking-[0.04em] break-words sm:text-xl lg:truncate">{lesson.title.toUpperCase()}</h1>
         </div>
-        <div className="ml-auto flex items-center gap-1 lg:ml-0" aria-label={`Lección ${idx + 1} de ${mission.lessons.length}`}>
+        <div
+          className={`ml-auto flex items-center justify-end lg:ml-0${dots.length > 10 ? ' flex-wrap gap-0.5' : ' gap-1'}`}
+          aria-label={`Lección ${idx + 1} de ${mission.lessons.length}`}
+        >
           {dots.map((d, i) => (
             <button
               key={d.id}
               onClick={() => goToLesson(i)}
-              className="rounded-full p-2 cursor-pointer transition-all hover:bg-[rgba(0,217,245,0.14)] focus-visible:outline-2 focus-visible:outline-[var(--cian)]"
+              className={`rounded-full cursor-pointer transition-all hover:bg-[rgba(0,217,245,0.14)] focus-visible:outline-2 focus-visible:outline-[var(--cian)]${dots.length > 10 ? ' p-1.5' : ' p-2'}`}
               aria-label={`Ir a la lección ${i + 1}${d.done ? ' (completada)' : ''}`}
             >
               {d.done ? (
