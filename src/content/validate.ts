@@ -58,9 +58,45 @@ function validExercise(e: unknown): e is Exercise {
         (o.placeholder === undefined || typeof o.placeholder === 'string') &&
         isStr(o.explanation)
       );
+    case 'restaurador':
+      return (
+        isStr(o.question) &&
+        isArr(o.piezas) &&
+        o.piezas.length >= 2 &&
+        o.piezas.every(
+          (p) =>
+            typeof p === 'object' &&
+            p !== null &&
+            isStr((p as Record<string, unknown>).id) &&
+            isStr((p as Record<string, unknown>).nombre) &&
+            isStr((p as Record<string, unknown>).formato) &&
+            isNum((p as Record<string, unknown>).tamanoMb) &&
+            ((p as Record<string, unknown>).tamanoMb as number) > 0
+        ) &&
+        isArr(o.ranuras) &&
+        o.ranuras.length === o.piezas.length &&
+        o.ranuras.every(
+          (r) =>
+            typeof r === 'object' &&
+            r !== null &&
+            isStr((r as Record<string, unknown>).id) &&
+            isStr((r as Record<string, unknown>).etiqueta) &&
+            isStr((r as Record<string, unknown>).formato) &&
+            isNum((r as Record<string, unknown>).capacidadMb) &&
+            ((r as Record<string, unknown>).capacidadMb as number) > 0
+        ) &&
+        isStr(o.pista) &&
+        isStr(o.explanation)
+      );
     default:
       return false;
   }
+}
+
+function validFragmento(f: unknown): boolean {
+  if (typeof f !== 'object' || f === null) return false;
+  const o = f as Record<string, unknown>;
+  return isStr(o.titulo) && isStr(o.texto);
 }
 
 function validLesson(l: unknown): l is Lesson {
@@ -76,7 +112,8 @@ function validLesson(l: unknown): l is Lesson {
     isArr(o.exercises) &&
     o.exercises.length > 0 &&
     o.exercises.every(validExercise) &&
-    (o.tallerTab === undefined || (isStr(o.tallerTab) && TALLER_TABS.has(o.tallerTab)))
+    (o.tallerTab === undefined || (isStr(o.tallerTab) && TALLER_TABS.has(o.tallerTab))) &&
+    (o.fragmento === undefined || validFragmento(o.fragmento))
   );
 }
 

@@ -35,9 +35,38 @@ export interface InputExercise {
   explanation: string;
 }
 
-export type Exercise = QuizExercise | CodeExercise | InputExercise;
+export interface RestauradorPieza {
+  id: string;
+  nombre: string;
+  formato: string;
+  tamanoMb: number;
+}
+
+export interface RestauradorRanura {
+  id: string;
+  etiqueta: string;
+  formato: string;
+  capacidadMb: number;
+}
+
+export interface RestauradorExercise {
+  type: 'restaurador';
+  question: string;
+  piezas: RestauradorPieza[];
+  ranuras: RestauradorRanura[];
+  /** Pista narrativa de NEX que se revela al colocar todas las piezas. */
+  pista: string;
+  explanation: string;
+}
+
+export type Exercise = QuizExercise | CodeExercise | InputExercise | RestauradorExercise;
 
 export type TallerTab = 'conversor' | 'flujo' | 'ecuaciones' | 'guias';
+
+export interface FragmentoMemoria {
+  titulo: string;
+  texto: string;
+}
 
 export interface Lesson {
   id: string;
@@ -50,6 +79,8 @@ export interface Lesson {
   exercises: Exercise[];
   /** Si la lección practica con el Taller, pestaña que abre el botón «Ir al taller». */
   tallerTab?: TallerTab;
+  /** Tarjeta que se desbloquea en Archivos → Memoria recuperada al superar la lección. */
+  fragmento?: FragmentoMemoria;
 }
 
 export interface Mission {

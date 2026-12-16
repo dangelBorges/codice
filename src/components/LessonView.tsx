@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import Editor from '@monaco-editor/react';
-import { ArrowLeft, ArrowRight, Play, CheckCircle2, Lightbulb, CircleDashed, Loader2, Cpu, Zap, Wrench } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Play, CheckCircle2, Lightbulb, CircleDashed, Loader2, Cpu, Zap, Wrench, ScrollText } from 'lucide-react';
 import { toast } from 'sonner';
 import { motion, AnimatePresence } from 'motion/react';
 import type { Lesson, Mission, Block, CodeExercise, InputExercise, TallerTab } from '@/content/types';
@@ -9,6 +9,7 @@ import { useProgress } from '@/store/progress';
 import { NexCore } from '@/components/hud/NexCore';
 import { NexVoice } from '@/components/hud/NexVoice';
 import { SceneBackdrop } from '@/components/hud/SceneBackdrop';
+import { RestauradorPanel } from '@/components/RestauradorPanel';
 import { sceneForMission } from '@/lib/scenes';
 import { playSound } from '@/lib/sound';
 import { BossCinematic } from '@/components/hud/BossCinematic';
@@ -463,14 +464,29 @@ function QuizPanel({
   continueLabel: string;
 }) {
   const quiz = exercise;
+  // Barajamos una vez al montar el ejercicio para que la posición de la
+  // respuesta correcta no sea siempre la misma ni se memorice por letra.
+  const [barajado] = useState(() => {
+    const orden = exercise.options.map((_, i) => i);
+    for (let i = orden.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [orden[i], orden[j]] = [orden[j], orden[i]];
+    }
+    return {
+      opciones: orden.map((i) => exercise.options[i]),
+      correcta: orden.indexOf(exercise.correctIndex),
+    };
+  });
+  const opciones = barajado.opciones;
+  const correcta = barajado.correcta;
   const [selected, setSelected] = useState<number | null>(null);
   const feedbackRef = useRef<HTMLDivElement>(null);
 
   const choose = (i: number) => {
     if (selected === i) return;
     setSelected(i);
-    playSound(i === quiz.correctIndex ? 'success' : 'error');
-    if (i === quiz.correctIndex) onPass();
+    playSound(i === correcta ? 'success' : 'error');
+    if (i === correcta) onPass();
   };
 
   // Al responder, la explicación y el botón de continuar pueden quedar
@@ -489,13 +505,13 @@ function QuizPanel({
         <p className="whitespace-pre-wrap text-base leading-relaxed">{quiz.question}</p>
       )}
       <div className="mt-6 space-y-3" role="radiogroup" aria-label="Opciones de respuesta">
-        {quiz.options.map((opt, i) => {
+        {opciones.map((opt, i) => {
           const isSel = selected === i;
-          const isCorrect = i === quiz.correctIndex;
+          const isCorrect = i === correcta;
           let cls = 'border-[var(--linea)] bg-[rgba(0,217,245,0.04)] hover:border-[var(--linea-2)]';
           if (isSel && isCorrect) cls = 'border-[var(--exito)] bg-[rgba(85,214,154,0.1)] shadow-[0_0_18px_rgba(85,214,154,0.25)]';
           else if (isSel) cls = 'border-[var(--alerta)] bg-[rgba(241,93,101,0.1)]';
-          else if (selected !== null && isCorrect && selected !== quiz.correctIndex)
+          else if (selected !== null && isCorrect && selected !== correcta)
             cls = 'border-[var(--linea)] bg-[rgba(0,217,245,0.04)] opacity-50';
           return (
             <button
@@ -519,11 +535,11 @@ function QuizPanel({
           transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
           className="mt-6 scroll-mb-24 border-l-2 border-[var(--cian)] bg-[rgba(0,217,245,0.05)] px-4 py-3"
         >
-          <p className={`font-display text-[13px] tracking-[0.08em] ${selected === quiz.correctIndex ? 'text-[var(--exito)]' : 'text-[var(--alerta)]'}`}>
-            {selected === quiz.correctIndex ? '✓ CORRECTO.' : '✗ NO EXACTAMENTE.'}
+          <p className={`font-display text-[13px] tracking-[0.08em] ${selected === correcta ? 'text-[var(--exito)]' : 'text-[var(--alerta)]'}`}>
+            {selected === correcta ? '✓ CORRECTO.' : '✗ NO EXACTAMENTE.'}
           </p>
           <p className="mt-1 text-sm text-foreground/85">{quiz.explanation}</p>
-          {selected === quiz.correctIndex && (
+          {selected === correcta && (
             <button
               onClick={onContinue}
               className="btn-hud btn--primary mt-3"
@@ -532,7 +548,7 @@ function QuizPanel({
               <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
             </button>
           )}
-          {selected !== quiz.correctIndex && (
+          {selected !== correcta && (
             <p className="mt-2 text-xs italic text-muted-foreground">Elige otra opción para continuar.</p>
           )}
         </motion.div>
@@ -627,6 +643,12 @@ export function LessonView({
       toast.success(`+${lesson.xp} XP — ${lesson.title}`, {
         description: isLast ? '¡Misión completada!' : 'Lección superada. La memoria de NEX se restaura.',
       });
+      if (lesson.fragmento) {
+        toast.success('Fragmento de memoria recuperado', {
+          description: `«${lesson.fragmento.titulo}» · Léelo en Archivos → Memoria recuperada.`,
+          duration: 6000,
+        });
+      }
     }
     setTimeout(() => passBoxRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 100);
   };
@@ -804,6 +826,12 @@ export function LessonView({
                     ? 'Has completado todas las lecciones de esta misión. El sector continúa en el mapa.'
                     : 'Puedes repasar la teoría o avanzar al siguiente registro del Códice.'}
                 </p>
+                {lesson.fragmento && (
+                  <p className="mt-2.5 flex items-center gap-2 border border-[rgba(0,217,245,0.25)] bg-[#050E15]/70 px-3 py-2 text-xs text-[#BFE9F2]">
+                    <ScrollText className="h-3.5 w-3.5 shrink-0 text-[var(--cian)]" aria-hidden="true" />
+                    Fragmento recuperado: «{lesson.fragmento.titulo}» · Archivos → Memoria recuperada
+                  </p>
+                )}
                 <button
                   onClick={goNext}
                   className="btn-hud btn--primary mt-4"
@@ -873,6 +901,14 @@ export function LessonView({
               )}
               {exercise.type === 'quiz' && (
                 <QuizPanel
+                  exercise={exercise}
+                  onPass={() => {}}
+                  onContinue={handleExerciseContinue}
+                  continueLabel={continueLabel}
+                />
+              )}
+              {exercise.type === 'restaurador' && (
+                <RestauradorPanel
                   exercise={exercise}
                   onPass={() => {}}
                   onContinue={handleExerciseContinue}
