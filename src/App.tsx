@@ -5,6 +5,7 @@ import { TopBar, type ViewName } from '@/components/TopBar';
 import { WorldMap } from '@/components/WorldMap';
 import { ArchivosView } from '@/components/ArchivosView';
 import { LessonView, type LessonPosition } from '@/components/LessonView';
+import { BriefingView } from '@/components/BriefingView';
 import { TerminalView } from '@/components/TerminalView';
 import { ParentPanel } from '@/components/ParentPanel';
 import { LoginView } from '@/components/LoginView';
@@ -37,6 +38,7 @@ export default function App() {
   const [resumePos, setResumePos] = useState<LessonPosition | null>(null);
   const [tallerReturn, setTallerReturn] = useState<LessonReturn | null>(null);
   const [tallerTab, setTallerTab] = useState<TallerTab | undefined>(undefined);
+  const [briefingMission, setBriefingMission] = useState<Mission | null>(null);
   const [profileOpen, setProfileOpen] = useState(false);
   const seenIntro = useProfile((s) => s.seenIntro);
   const authStatus = useAuth((s) => s.status);
@@ -126,6 +128,10 @@ export default function App() {
   }, []);
 
   const openMission = (mission: Mission) => {
+    // La cinemática de briefing se muestra al entrar a una misión nueva;
+    // al volver del Taller o retomar una misión a medias no interrumpe.
+    const started = mission.lessons.some((l) => useProgress.getState().completedLessons.includes(l.id));
+    setBriefingMission(mission.briefing && !started ? mission : null);
     setActiveMission(mission);
     setLessonPos(null);
     setResumePos(null);
@@ -134,6 +140,7 @@ export default function App() {
   };
 
   const navigate = (v: ViewName) => {
+    setBriefingMission(null);
     if (v === 'taller') {
       // Si el estudiante salta al Taller desde una lección (por la barra
       // superior o por «Ir al taller»), guardamos su lugar para volver.
@@ -266,6 +273,7 @@ export default function App() {
                 initialTab={resumePos?.tab}
                 onPositionChange={handlePositionChange}
                 onOpenTaller={openTallerFromLesson}
+                onShowBriefing={activeMission.briefing ? () => setBriefingMission(activeMission) : undefined}
                 onBack={() => navigate('map')}
               />
             )}
@@ -284,6 +292,11 @@ export default function App() {
 
       {!seenIntro && <Onboarding />}
       {profileOpen && <ProfilePanel onClose={() => setProfileOpen(false)} />}
+      <AnimatePresence>
+        {briefingMission && (
+          <BriefingView mission={briefingMission} onClose={() => setBriefingMission(null)} />
+        )}
+      </AnimatePresence>
 
       <Toaster
         theme="dark"

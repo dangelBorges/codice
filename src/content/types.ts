@@ -86,12 +86,36 @@ export interface Lesson {
   fragmento?: FragmentoMemoria;
 }
 
+export type NexEstado = 'reposo' | 'habla' | 'alerta' | 'pensando' | 'exito';
+
+export interface BriefingChoice {
+  /** Réplica que elige el operador. */
+  text: string;
+  /** Respuesta de NEX a esa réplica. */
+  reply: string;
+  estado?: NexEstado;
+}
+
+export type BriefingLine =
+  | { speaker: 'nex'; text: string; estado?: NexEstado }
+  | { speaker: 'operador'; text: string; choices: BriefingChoice[] };
+
+export interface Briefing {
+  /** ID de escenario de zona (ver ZONE_SCENES) o ruta de imagen. */
+  scene: string;
+  kicker?: string;
+  acceptLabel?: string;
+  lines: BriefingLine[];
+}
+
 export interface Mission {
   id: string;
   title: string;
   description: string;
   icon: 'scroll' | 'flame' | 'key' | 'star';
   lessons: Lesson[];
+  /** Cinemática de aceptación de misión con diálogo entre NEX y el operador. */
+  briefing?: Briefing;
 }
 
 export interface Zone {

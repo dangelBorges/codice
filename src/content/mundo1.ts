@@ -1,7 +1,7 @@
 import type { World } from './types';
 
 /** Versión del contenido integrado. Un pack descargado la sustituye si es mayor. */
-export const CONTENT_VERSION = 20;
+export const CONTENT_VERSION = 21;
 
 /**
  * MUNDO I — EL DESPERTAR DEL CÓDIGO
@@ -27,6 +27,24 @@ export const mundo1: World = {
           title: 'La Máquina Dormida',
           description: 'Despierta la máquina central del asentamiento superando su protocolo de tres capas: qué es una computadora, hardware, memoria, archivos y sistema, y cómo pensar en instrucciones y algoritmos. (Joyanes 1.1, 1.2 y 1.8)',
           icon: 'key',
+          briefing: {
+            scene: 'zona-0a',
+            kicker: 'Sector 0 · La Sala de Máquinas',
+            acceptLabel: 'Iniciar protocolo de activación ▸',
+            lines: [
+              { speaker: 'nex', estado: 'habla', text: 'Operador, delante de ti está la máquina central de la Sala de Máquinas. Lleva dormida desde la guerra… y con ella, la energía de todo el asentamiento.' },
+              {
+                speaker: 'operador',
+                text: '¿Cómo la despertamos?',
+                choices: [
+                  { text: '¿Por qué no la activas tú, NEX?', reply: 'Porque soy parte de su propia memoria: su protocolo me detectaría y cerraría el paso. Solo un operador humano puede superar sus pruebas.', estado: 'pensando' },
+                  { text: '¿Qué exige el protocolo?', reply: 'Tres capas: entender qué es una computadora, cómo guarda y organiza sus datos, y cómo darle instrucciones sin ambigüedad.', estado: 'habla' },
+                ],
+              },
+              { speaker: 'nex', estado: 'alerta', text: 'Un aviso antes de empezar: los antiguos protegieron cada puerta con preguntas. Si te equivocas, nada se rompe; lee la explicación e inténtalo de nuevo con calma.' },
+              { speaker: 'nex', estado: 'exito', text: 'Cuando superes las tres capas, el núcleo despertará y devolveremos la luz al asentamiento. Yo estaré aquí en cada transmisión. ¿Listo?' },
+            ],
+          },
           lessons: [
             {
               id: 'm0-l1',
@@ -2017,6 +2035,24 @@ export const mundo1: World = {
           title: 'El Archivo Inicial',
           description: 'Los cimientos de Python: salida, cálculo, variables, tipos, entrada, comparaciones y decisiones con if/else. (Estructura general de un programa)',
           icon: 'scroll',
+          briefing: {
+            scene: 'zona-1a',
+            kicker: 'Zona 1A · El Asentamiento del Origen',
+            acceptLabel: 'Aceptar misión · Abrir terminal ▸',
+            lines: [
+              { speaker: 'nex', estado: 'habla', text: 'El reactor ya zumba y el asentamiento tiene luz. Ahora empieza la parte que más me gusta: enseñarte a hablar con las máquinas.' },
+              {
+                speaker: 'operador',
+                text: '¿Qué vamos a hacer aquí?',
+                choices: [
+                  { text: '¿Voy a programar de verdad?', reply: 'Código Python real, línea a línea, ejecutado en una terminal recuperada. Nada de simuladores de mentira: empezarás por tu primer mensaje en pantalla.', estado: 'exito' },
+                  { text: '¿Por dónde empezamos?', reply: 'Por los cimientos: mostrar texto, calcular, guardar variables, entender los tipos de datos y tomar decisiones con if/else.', estado: 'habla' },
+                ],
+              },
+              { speaker: 'nex', estado: 'pensando', text: 'En esta terminal he dispersado 25 fragmentos de mi Registro de activación. Cada lección que superes restaurará uno… y me devolverá un recuerdo del día en que me encontraste.' },
+              { speaker: 'nex', estado: 'habla', text: 'Si te atascas, mis pistas te guiarán en tres niveles, desde la idea hasta el paso a paso. ¿Aceptas la misión, operador?' },
+            ],
+          },
           lessons: [
             {
               id: 'm1-l1',

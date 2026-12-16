@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Editor from '@monaco-editor/react';
-import { ArrowLeft, ArrowRight, Play, CheckCircle2, Lightbulb, CircleDashed, Loader2, Cpu, Zap, Wrench, ScrollText } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Play, CheckCircle2, Lightbulb, CircleDashed, Loader2, Cpu, Zap, Wrench, ScrollText, MessageSquare } from 'lucide-react';
 import { toast } from 'sonner';
 import { motion, AnimatePresence } from 'motion/react';
 import type { Lesson, Mission, Block, CodeExercise, InputExercise, TallerTab } from '@/content/types';
@@ -620,6 +620,7 @@ export function LessonView({
   initialTab = 'teoria',
   onPositionChange,
   onOpenTaller,
+  onShowBriefing,
   onBack,
 }: {
   mission: Mission;
@@ -628,6 +629,7 @@ export function LessonView({
   initialTab?: 'teoria' | 'ejercicio';
   onPositionChange?: (pos: LessonPosition) => void;
   onOpenTaller?: (pos: LessonPosition, tab?: TallerTab) => void;
+  onShowBriefing?: () => void;
   onBack: () => void;
 }) {
   const foundIdx = mission.lessons.findIndex((l) => l.id === initialLessonId);
@@ -757,6 +759,16 @@ export function LessonView({
           <ArrowLeft className="h-4 w-4" aria-hidden="true" />
           Mapa
         </button>
+        {onShowBriefing && (
+          <button
+            onClick={onShowBriefing}
+            className="flex cursor-pointer items-center gap-1.5 border border-[var(--linea)] px-2.5 py-1.5 font-code text-[10px] uppercase tracking-[0.15em] text-muted-foreground transition-colors hover:border-[var(--cian)] hover:text-[var(--cian)]"
+            title="Volver a ver la cinemática de la misión"
+          >
+            <MessageSquare className="h-3 w-3" aria-hidden="true" />
+            Briefing
+          </button>
+        )}
         <div className="order-3 w-full min-w-0 lg:order-none lg:w-auto lg:flex-1">
           <p className="truncate font-code text-[10px] uppercase tracking-[0.28em] text-muted-foreground">
             {mission.title} · REG-{String(idx + 1).padStart(2, '0')}

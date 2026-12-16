@@ -9,6 +9,7 @@ import type { Block, Exercise, Lesson, Mission, World, Zone } from './types';
 const BLOCK_KINDS = new Set(['h', 'p', 'code', 'tip', 'nex']);
 const MISSION_ICONS = new Set(['scroll', 'flame', 'key', 'star']);
 const TALLER_TABS = new Set(['conversor', 'flujo', 'ecuaciones', 'guias']);
+const NEX_ESTADOS = new Set(['reposo', 'habla', 'alerta', 'pensando', 'exito']);
 
 const isStr = (v: unknown): v is string => typeof v === 'string' && v.length > 0;
 const isNum = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
@@ -118,6 +119,37 @@ function validLesson(l: unknown): l is Lesson {
   );
 }
 
+function validBriefing(b: unknown): boolean {
+  if (typeof b !== 'object' || b === null) return false;
+  const o = b as Record<string, unknown>;
+  if (!isStr(o.scene) || !isArr(o.lines) || o.lines.length === 0) return false;
+  if (o.kicker !== undefined && !isStr(o.kicker)) return false;
+  if (o.acceptLabel !== undefined && !isStr(o.acceptLabel)) return false;
+  return o.lines.every((l) => {
+    if (typeof l !== 'object' || l === null) return false;
+    const line = l as Record<string, unknown>;
+    if (!isStr(line.text)) return false;
+    if (line.estado !== undefined && (typeof line.estado !== 'string' || !NEX_ESTADOS.has(line.estado))) return false;
+    if (line.speaker === 'nex') return true;
+    if (line.speaker === 'operador') {
+      return (
+        isArr(line.choices) &&
+        line.choices.length >= 2 &&
+        line.choices.every((c) => {
+          if (typeof c !== 'object' || c === null) return false;
+          const ch = c as Record<string, unknown>;
+          return (
+            isStr(ch.text) &&
+            isStr(ch.reply) &&
+            (ch.estado === undefined || (typeof ch.estado === 'string' && NEX_ESTADOS.has(ch.estado)))
+          );
+        })
+      );
+    }
+    return false;
+  });
+}
+
 function validMission(m: unknown): m is Mission {
   if (typeof m !== 'object' || m === null) return false;
   const o = m as Record<string, unknown>;
@@ -128,7 +160,8 @@ function validMission(m: unknown): m is Mission {
     isStr(o.icon) &&
     MISSION_ICONS.has(o.icon) &&
     isArr(o.lessons) &&
-    o.lessons.every(validLesson)
+    o.lessons.every(validLesson) &&
+    (o.briefing === undefined || validBriefing(o.briefing))
   );
 }
 

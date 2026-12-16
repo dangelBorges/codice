@@ -401,6 +401,15 @@
 @media (prefers-reduced-motion: reduce) {
   .scene-backdrop img { transform: none !important; }
 }
+/* En la vista de lección el escenario cubre todo el viewport (también en
+   pantallas anchas) y el velo deja respirar la ilustración en los bordes */
+main > .scene-backdrop { position: fixed; }
+main > .scene-backdrop img { will-change: auto; }
+main > .scene-backdrop .scene-scrim {
+  background: linear-gradient(180deg,
+    rgba(7,19,29,0.82) 0%, rgba(7,19,29,0.48) 32%,
+    rgba(7,19,29,0.5) 65%, rgba(7,19,29,0.86) 100%);
+}
 
 /* Capa 4 — botón de sonido (solo icono) */
 .tb-sound { padding: 9px 12px; gap: 0; }

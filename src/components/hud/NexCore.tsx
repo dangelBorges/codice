@@ -1,8 +1,9 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { motion, useMotionValue, useSpring, useReducedMotion } from 'motion/react';
 import { flagOn } from '@/lib/devFlags';
+import type { NexEstado } from '@/content/types';
 
-export type NexEstado = 'reposo' | 'habla' | 'alerta' | 'pensando' | 'exito';
+export type { NexEstado } from '@/content/types';
 
 const EYE_COLORS: Record<NexEstado, { main: string; dark: string; core: string }> = {
   reposo: { main: '#00D9F5', dark: '#006377', core: '#E8FDFF' },
