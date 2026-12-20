@@ -1,7 +1,7 @@
 import type { World } from './types';
 
 /** Versión del contenido integrado. Un pack descargado la sustituye si es mayor. */
-export const CONTENT_VERSION = 22;
+export const CONTENT_VERSION = 23;
 
 /**
  * MUNDO I — EL DESPERTAR DEL CÓDIGO
@@ -3425,7 +3425,10 @@ export const mundo1: World = {
                 { kind: 'h', text: 'Cuándo usar cada uno' },
                 { kind: 'p', text: 'Dos if seguidos se evalúan siempre por separado: si ambas condiciones son ciertas, se ejecutan los dos bloques (ideal para alarmas independientes). En cambio, if/else garantiza que solo ocurra una de las dos ramas (ideal para estados excluyentes como «normal» o «reserva»).' },
                 { kind: 'code', code: 'x = 15\nif x > 10:\n    print("A")\nif x > 5:\n    print("B")   # también se ejecuta: imprime A y luego B', caption: 'Con if independientes, varias condiciones verdaderas ejecutan varios bloques.' },
-                { kind: 'tip', text: 'Antes de escribir el segundo if, pregúntate: ¿pueden cumplirse las dos condiciones a la vez? Si la respuesta es sí y quieres que actúen ambas, no uses elif.' },
+                { kind: 'h', text: 'La sintaxis de if/else' },
+                { kind: 'p', text: 'El else va solo, con dos puntos al final, alineado con su if (a la misma sangría). Su bloque se sangra igual que el del if: 4 espacios. Si la condición del if no se cumplió, se ejecuta el bloque del else; si se cumplió, ese bloque se salta.' },
+                { kind: 'code', code: 'hay_energia = False\nif hay_energia:\n    print("Generador activo")\nelse:\n    print("Red de emergencia")', caption: 'La palabra else va sola con dos puntos; su bloque lleva 4 espacios de sangría.' },
+                { kind: 'tip', text: 'Antes de escribir el segundo if, pregúntate: ¿pueden cumplirse las dos condiciones a la vez? Si la respuesta es sí y quieres que actúen ambas, mantén los dos if separados en lugar de cerrar el camino con un else.' },
               ],
               exercises: [
                 {
@@ -3617,6 +3620,8 @@ export const mundo1: World = {
                 { kind: 'h', text: 'Código muerto (ramas inalcanzables)' },
                 { kind: 'p', text: 'Si x vale 90 y escribes primero if x >= 50:, esa condición ya es verdadera e imprime su bloque; el elif x >= 80: de debajo nunca llegará a evaluarse. Eso es una rama muerta. Ordena siempre de lo más exigente o específico a lo más general.' },
                 { kind: 'code', code: 'x = 90\nif x >= 50:\n    print("Media")    # ¡captura también los 90!\nelif x >= 80:\n    print("Alta")      # rama muerta: inalcanzable', caption: 'El orden incorrecto convierte ramas enteras en código muerto.' },
+                { kind: 'p', text: 'La forma correcta es justo la inversa: primero la condición más exigente y después la más general. Así el 90 cae donde debe.' },
+                { kind: 'code', code: 'x = 90\nif x >= 80:\n    print("Alta")      # el 90 entra aquí, donde le toca\nelif x >= 50:\n    print("Media")\nelse:\n    print("Baja")', caption: 'Orden correcto: de lo más exigente a lo más general; cada valor cae en su rama.' },
                 { kind: 'tip', text: 'Piensa en embudos: primero el colador más fino (casos concretos) y al final el más ancho (casos generales).' },
               ],
               exercises: [
