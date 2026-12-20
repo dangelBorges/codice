@@ -101,6 +101,12 @@ function validFragmento(f: unknown): boolean {
   return isStr(o.titulo) && isStr(o.texto);
 }
 
+function validBoss(b: unknown): boolean {
+  if (typeof b !== 'object' || b === null) return false;
+  const o = b as Record<string, unknown>;
+  return isNum(o.shields) && o.shields >= 1 && isStr(o.rechargeText) && isStr(o.victoryText);
+}
+
 function validLesson(l: unknown): l is Lesson {
   if (typeof l !== 'object' || l === null) return false;
   const o = l as Record<string, unknown>;
@@ -115,7 +121,8 @@ function validLesson(l: unknown): l is Lesson {
     o.exercises.length > 0 &&
     o.exercises.every(validExercise) &&
     (o.tallerTab === undefined || (isStr(o.tallerTab) && TALLER_TABS.has(o.tallerTab))) &&
-    (o.fragmento === undefined || validFragmento(o.fragmento))
+    (o.fragmento === undefined || validFragmento(o.fragmento)) &&
+    (o.boss === undefined || validBoss(o.boss))
   );
 }
 

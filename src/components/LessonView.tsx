@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Editor from '@monaco-editor/react';
-import { ArrowLeft, ArrowRight, Play, CheckCircle2, Lightbulb, CircleDashed, Loader2, Cpu, Zap, Wrench, ScrollText, MessageSquare } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Play, CheckCircle2, Lightbulb, CircleDashed, Loader2, Cpu, Zap, Wrench, ScrollText, MessageSquare, Shield, ShieldOff, Swords } from 'lucide-react';
 import { toast } from 'sonner';
 import { motion, AnimatePresence } from 'motion/react';
 import type { Lesson, Mission, Block, CodeExercise, InputExercise, TallerTab } from '@/content/types';
@@ -11,7 +11,7 @@ import { NexVoice } from '@/components/hud/NexVoice';
 import { SceneBackdrop } from '@/components/hud/SceneBackdrop';
 import { RestauradorPanel } from '@/components/RestauradorPanel';
 import { StarRating } from '@/components/hud/StarRating';
-import { calcularEstrellas, STAR_LABELS, type AttemptEvent } from '@/lib/mastery';
+import { calcularEstrellas, STAR_LABELS, BOSS_STAR_LABELS, type AttemptEvent } from '@/lib/mastery';
 import { sceneForMission } from '@/lib/scenes';
 import { playSound } from '@/lib/sound';
 import { BossCinematic } from '@/components/hud/BossCinematic';
@@ -648,6 +648,10 @@ export function LessonView({
   const passed = completedLessons.includes(lesson.id);
   const [justPassed, setJustPassed] = useState(false);
   const [lastEarned, setLastEarned] = useState<number | null>(null);
+  const [shields, setShields] = useState(startLesson.boss?.shields ?? 0);
+  const [recharges, setRecharges] = useState(0);
+  const [bossNotice, setBossNotice] = useState<string | null>(null);
+  const [bossLessonKey, setBossLessonKey] = useState(lesson.id);
   const statsRef = useRef({ maxHint: 0, fails: 0 });
   const passBoxRef = useRef<HTMLDivElement>(null);
   const [exIdx, setExIdx] = useState(() =>
@@ -657,6 +661,14 @@ export function LessonView({
   const [tab, setTab] = useState<'teoria' | 'ejercicio'>(() =>
     initialTab === 'ejercicio' && startLesson.exercises.length > 0 ? 'ejercicio' : 'teoria'
   );
+
+  // Reinicia escudos y avisos al cambiar de lección (sin efectos en cascada)
+  if (bossLessonKey !== lesson.id) {
+    setBossLessonKey(lesson.id);
+    setShields(lesson.boss?.shields ?? 0);
+    setRecharges(0);
+    setBossNotice(null);
+  }
 
   useEffect(() => {
     onPositionChange?.({ lessonId: lesson.id, exIdx, tab });
@@ -668,10 +680,31 @@ export function LessonView({
     playSound('blip');
   }, [lesson.id]);
 
-  const handleAttempt = useCallback((ev: AttemptEvent) => {
-    if (ev.type === 'hint') statsRef.current.maxHint = Math.max(statsRef.current.maxHint, ev.level);
-    else statsRef.current.fails += 1;
-  }, []);
+  const handleAttempt = useCallback(
+    (ev: AttemptEvent) => {
+      if (ev.type === 'hint') {
+        statsRef.current.maxHint = Math.max(statsRef.current.maxHint, ev.level);
+        return;
+      }
+      statsRef.current.fails += 1;
+      const boss = mission.lessons[idx]?.boss;
+      if (!boss || passed || shields <= 0) return;
+      const next = shields - 1;
+      setShields(next);
+      if (next === 0) {
+        setRecharges((r) => r + 1);
+        setBossNotice(boss.rechargeText);
+        statsRef.current.maxHint = 3;
+        setTab('teoria');
+        playSound('error');
+        setTimeout(() => {
+          setShields(boss.shields);
+          setBossNotice(null);
+        }, 4500);
+      }
+    },
+    [mission.lessons, idx, passed, shields]
+  );
 
   const exercises = lesson.exercises;
   const exercise = exercises[Math.min(exIdx, exercises.length - 1)];
@@ -690,8 +723,9 @@ export function LessonView({
   const handlePass = () => {
     const res = completeLesson(lesson.id, lesson.xp);
     const { maxHint, fails } = statsRef.current;
-    const earned = calcularEstrellas(maxHint, fails);
+    const earned = calcularEstrellas(maxHint, fails, recharges);
     const starRes = recordLessonStars(lesson.id, earned);
+    const labels = lesson.boss ? BOSS_STAR_LABELS : STAR_LABELS;
     setJustPassed(true);
     setLastEarned(earned);
     // Al superar la lección, el aviso de éxito vive en el panel de teoría
@@ -699,7 +733,7 @@ export function LessonView({
     playSound(res.alreadyDone ? 'success' : 'fanfare');
     if (!res.alreadyDone) {
       toast.success(`+${lesson.xp} XP — ${lesson.title}`, {
-        description: isLast ? '¡Misión completada!' : 'Lección superada. La memoria de NEX se restaura.',
+        description: lesson.boss ? lesson.boss.victoryText : isLast ? '¡Misión completada!' : 'Lección superada. La memoria de NEX se restaura.',
       });
       if (lesson.fragmento) {
         toast.success('Fragmento de memoria recuperado', {
@@ -709,7 +743,7 @@ export function LessonView({
       }
     } else if (starRes.improved && starRes.previous > 0) {
       toast.success(`¡Nueva mejor marca: ${earned} ${earned === 1 ? 'estrella' : 'estrellas'}!`, {
-        description: STAR_LABELS[earned],
+        description: labels[earned],
       });
     }
     setTimeout(() => passBoxRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 100);
@@ -799,6 +833,37 @@ export function LessonView({
         </div>
       </div>
 
+      {/* Barra de Jefe de Sector: escudos de integridad del núcleo */}
+      {lesson.boss && (
+        <div className="hud-panel corners relative z-[1] mb-3 border-[rgba(241,93,101,.4)] px-4 py-2.5">
+          <i className="cn" aria-hidden="true" />
+          <div className="flex flex-wrap items-center gap-3">
+            <span className="flex items-center gap-2 font-display text-[11px] tracking-[0.14em] text-[var(--alerta)]">
+              <Swords className="h-4 w-4" aria-hidden="true" />
+              JEFE DE SECTOR · INTEGRIDAD DEL NÚCLEO
+            </span>
+            <div
+              className="ml-auto flex items-center gap-1.5"
+              role="status"
+              aria-label={`${shields} de ${lesson.boss.shields} escudos`}
+            >
+              {Array.from({ length: lesson.boss.shields }, (_, i) =>
+                i < shields ? (
+                  <Shield key={i} className="h-4 w-4 fill-[var(--cian)] text-[var(--cian)]" aria-hidden="true" />
+                ) : (
+                  <ShieldOff key={i} className="h-4 w-4 text-[var(--alerta)]" aria-hidden="true" />
+                )
+              )}
+            </div>
+          </div>
+          {bossNotice && (
+            <p className="mt-2 border-l-2 border-[var(--ambar)] bg-[rgba(242,184,75,.08)] px-3 py-2 text-sm text-[var(--ambar)]">
+              {bossNotice}
+            </p>
+          )}
+        </div>
+      )}
+
       {/* pestañas móviles: teoría ↔ ejercicio (solo ≤1023 px) */}
       {exercises.length > 0 && (
         <div role="tablist" aria-label="Alternar teoría y ejercicio" className="lesson-tabs relative z-[1] lg:hidden">
@@ -852,7 +917,7 @@ export function LessonView({
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: Math.min(i * 0.07, 0.6), duration: 0.38, ease: [0.22, 1, 0.36, 1] }}
               >
-                <TheoryBlock block={b} nexEstado={justPassed ? 'exito' : 'habla'} />
+                <TheoryBlock block={b} nexEstado={justPassed ? 'exito' : bossNotice ? 'alerta' : 'habla'} />
               </motion.div>
             ))}
 
@@ -894,17 +959,20 @@ export function LessonView({
                 <i className="cn" aria-hidden="true" />
                 <p className="font-display text-[15px] tracking-[0.1em] text-[var(--exito)]">▸ LECCIÓN SUPERADA — +{lesson.xp} XP</p>
                 <p className="mt-1.5 text-sm text-foreground/85">
-                  {isLast
-                    ? 'Has completado todas las lecciones de esta misión. El sector continúa en el mapa.'
-                    : 'Puedes repasar la teoría o avanzar al siguiente registro del Códice.'}
+                  {lesson.boss && justPassed
+                    ? lesson.boss.victoryText
+                    : isLast
+                      ? 'Has completado todas las lecciones de esta misión. El sector continúa en el mapa.'
+                      : 'Puedes repasar la teoría o avanzar al siguiente registro del Códice.'}
                 </p>
                 {(() => {
                   const shownStars = lastEarned ?? starsOf(lessonStars, completedLessons, lesson.id);
+                  const labels = lesson.boss ? BOSS_STAR_LABELS : STAR_LABELS;
                   return (
                     <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1">
                       <StarRating value={shownStars} size={16} />
                       <span className="font-code text-[10px] uppercase tracking-[0.18em] text-[var(--ambar)]">
-                        {STAR_LABELS[shownStars]}
+                        {labels[shownStars]}
                       </span>
                     </div>
                   );

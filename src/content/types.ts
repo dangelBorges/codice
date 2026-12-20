@@ -71,6 +71,15 @@ export interface FragmentoMemoria {
   texto: string;
 }
 
+export interface BossConfig {
+  /** Escudos iniciales del núcleo (intentos fallidos antes de la recarga de emergencia). */
+  shields: number;
+  /** Mensaje de NEX cuando los escudos llegan a 0 (recarga automática sin bloquear). */
+  rechargeText: string;
+  /** Mensaje de victoria al estabilizar el núcleo. */
+  victoryText: string;
+}
+
 export interface Lesson {
   id: string;
   title: string;
@@ -84,6 +93,8 @@ export interface Lesson {
   tallerTab?: TallerTab;
   /** Tarjeta que se desbloquea en Archivos → Memoria recuperada al superar la lección. */
   fragmento?: FragmentoMemoria;
+  /** Si es un Jefe de Sector, configura la barra de escudos del combate. */
+  boss?: BossConfig;
 }
 
 export type NexEstado = 'reposo' | 'habla' | 'alerta' | 'pensando' | 'exito';
