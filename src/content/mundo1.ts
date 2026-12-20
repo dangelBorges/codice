@@ -1,7 +1,7 @@
 import type { World } from './types';
 
 /** Versión del contenido integrado. Un pack descargado la sustituye si es mayor. */
-export const CONTENT_VERSION = 23;
+export const CONTENT_VERSION = 24;
 
 /**
  * MUNDO I — EL DESPERTAR DEL CÓDIGO
@@ -3310,7 +3310,7 @@ export const mundo1: World = {
                 ],
               },
               { speaker: 'nex', estado: 'alerta', text: 'Al final del camino te espera el Núcleo de Bifurcación: tres escudos de integridad y un árbol de decisiones que reparte energía entre los sectores críticos.' },
-              { speaker: 'nex', estado: 'habla', text: 'En estas 25 lecciones he guardado los fragmentos del Archivo 02. Decide con calma, operador: todas las ramas sobre la mesa.' },
+              { speaker: 'nex', estado: 'habla', text: 'En estas 15 lecciones he guardado los fragmentos del Archivo 02. Decide con calma, operador: todas las ramas sobre la mesa.' },
             ],
           },
           lessons: [
@@ -3364,61 +3364,13 @@ export const mundo1: World = {
               ],
             },
             {
-              id: 'enc-l2',
-              title: 'Condiciones con texto y limpieza de entrada',
-              minutes: 12,
-              xp: 12,
-              fragmento: {
-                titulo: 'REG-02 · La contraseña con espacios',
-                texto: 'Registro de la decisión, fragmento 02:\n«Un operador tecleó “Abrir ” con un espacio al final y la compuerta se negó a abrirse durante tres horas. Desde entonces, toda entrada de texto se limpia antes de compararse.»',
-              },
-              theory: [
-                { kind: 'nex', text: 'Comparar números es fácil; comparar lo que escribe una persona es traicionero. «Abrir», «abrir» y « abrir » son tres cadenas distintas para Python.' },
-                { kind: 'h', text: 'Normalizar antes de decidir' },
-                { kind: 'p', text: 'El método .strip() elimina los espacios del principio y del final de un texto, y .lower() lo pasa a minúsculas. Encadenándolos (texto.strip().lower()) haces que la comparación no dependa de mayúsculas ni espacios accidentales.' },
-                { kind: 'code', code: 'orden = "  Abrir  "\nlimpia = orden.strip().lower()\nprint(limpia == "abrir")   # True', caption: 'Primero limpia la entrada; después compara con un valor normalizado.' },
-                { kind: 'tip', text: 'Nunca uses .lower() si el dato distingue mayúsculas a propósito (como una contraseña sensible a mayúsculas); úsalo en comandos y respuestas de texto.' },
-              ],
-              exercises: [
-                {
-                  type: 'code',
-                  prompt: 'Con orden = "  Abrir  ", usa .strip() y .lower() para comprobar si equivale a "abrir" e imprime el resultado booleano (True).',
-                  starterCode: 'orden = "  Abrir  "\n',
-                  expectedOutput: 'True',
-                  hints: [
-                    'Encadena .strip().lower() sobre orden.',
-                    'Compara el resultado con == "abrir" dentro de print().',
-                    'Escribe print(orden.strip().lower() == "abrir").',
-                  ],
-                },
-                {
-                  type: 'code',
-                  prompt: 'Con respuesta = "SI", normalízala con .strip().lower() y, si vale "si", imprime «Confirmado».',
-                  starterCode: 'respuesta = "SI"\n',
-                  expectedOutput: 'Confirmado',
-                  hints: [
-                    'Guarda respuesta.strip().lower() en una variable o úsala en el if.',
-                    'La comparación es == "si".',
-                    'Escribe if respuesta.strip().lower() == "si": y debajo print("Confirmado").',
-                  ],
-                },
-                {
-                  type: 'quiz',
-                  question: '¿Qué imprime este código?\nprint("Abrir" == "abrir")',
-                  options: ['True', 'False', 'Error de tipo', 'abrir'],
-                  correctIndex: 1,
-                  explanation: 'La comparación de cadenas distingue mayúsculas y minúsculas: "Abrir" y "abrir" no son iguales.',
-                },
-              ],
-            },
-            {
               id: 'enc-l3',
               title: 'if independientes frente a if/else',
               minutes: 12,
               xp: 12,
               fragmento: {
-                titulo: 'REG-03 · Alarmas simultáneas',
-                texto: 'Registro de la decisión, fragmento 03:\n«Cuando subieron a la vez la temperatura y la presión, un único if/else solo avisó de la temperatura. Las alarmas de seguridad deben ser independientes; los estados del sistema, excluyentes.»',
+                titulo: 'REG-02 · Alarmas simultáneas',
+                texto: 'Registro de la decisión, fragmento 02:\n«Cuando subieron a la vez la temperatura y la presión, un único if/else solo avisó de la temperatura. Las alarmas de seguridad deben ser independientes; los estados del sistema, excluyentes.»',
               },
               theory: [
                 { kind: 'nex', text: 'No toda decisión es una bifurcación excluyente. A veces dos cosas pueden pasar a la vez y quieres comprobar ambas.' },
@@ -3468,8 +3420,8 @@ export const mundo1: World = {
               minutes: 10,
               xp: 10,
               fragmento: {
-                titulo: 'REG-04 · La puerta que dejaba pasar a todos',
-                texto: 'Registro de la decisión, fragmento 04:\n«El programador escribió: si rol es admin u operador. Pero escribió la segunda mitad sin comparar, y cualquier texto suelto cuenta como verdadero. Hasta los invitados entraban.»',
+                titulo: 'REG-03 · La puerta que dejaba pasar a todos',
+                texto: 'Registro de la decisión, fragmento 03:\n«El programador escribió: si rol es admin u operador. Pero escribió la segunda mitad sin comparar, y cualquier texto suelto cuenta como verdadero. Hasta los invitados entraban.»',
               },
               theory: [
                 { kind: 'nex', text: 'Este es uno de los errores más comunes en Python, y no lanza ningún error: el programa funciona… pero deja pasar a todo el mundo.' },
@@ -3511,61 +3463,13 @@ export const mundo1: World = {
               ],
             },
             {
-              id: 'enc-l5',
-              title: 'Prioridad lógica y paréntesis',
-              minutes: 12,
-              xp: 12,
-              fragmento: {
-                titulo: 'REG-05 · Paréntesis en la sala de control',
-                texto: 'Registro de la decisión, fragmento 05:\n«Una alarma sonó cuando no debía porque nadie puso paréntesis entre un or y un and. El sensor hacía exactamente lo que le pedían… que no era lo que el técnico quería.»',
-              },
-              theory: [
-                { kind: 'nex', text: 'Cuando mezclas and, or y not en una misma condición, el orden de evaluación puede cambiar una decisión crítica.' },
-                { kind: 'h', text: 'not → and → or' },
-                { kind: 'p', text: 'Python evalúa primero not, después and y al final or. Así que True or False and False da True (porque False and False es False). En condiciones de sensores, usa paréntesis para agrupar y que cualquier lector sepa qué querías decir.' },
-                { kind: 'code', code: 'print(False or True and False)   # False: primero True and False\nprint((False or True) and False) # False también, pero queda explícito\nprint(True or False and False)   # True', caption: 'El and se evalúa antes que el or.' },
-                { kind: 'tip', text: 'Regla de la sala de control: si una condición ocupa más de una línea mental, pon paréntesis.' },
-              ],
-              exercises: [
-                {
-                  type: 'quiz',
-                  question: '¿Qué imprime este código?\nprint(False or True and False)',
-                  options: ['True', 'False', 'Error', 'None'],
-                  correctIndex: 1,
-                  explanation: 'Primero se evalúa True and False, que da False; luego False or False da False.',
-                },
-                {
-                  type: 'code',
-                  prompt: 'Con a = True, b = False y c = True, imprime el resultado de (a or b) and c usando paréntesis (debe dar True).',
-                  starterCode: 'a = True\nb = False\nc = True\n',
-                  expectedOutput: 'True',
-                  hints: [
-                    'Agrupa (a or b) entre paréntesis.',
-                    '(True or False) da True, y True and True da True.',
-                    'Escribe print((a or b) and c).',
-                  ],
-                },
-                {
-                  type: 'code',
-                  prompt: 'Con energia = 15 y temp = 90, imprime si el reactor está en riesgo: hay riesgo si (energia < 20 y temp > 80) o si temp > 100.',
-                  starterCode: 'energia = 15\ntemp = 90\n',
-                  expectedOutput: 'True',
-                  hints: [
-                    'Agrupa la primera parte entre paréntesis: (energia < 20 and temp > 80).',
-                    '15 < 20 y 90 > 80 son ciertos, así que el primer grupo ya da True.',
-                    'Escribe print((energia < 20 and temp > 80) or temp > 100).',
-                  ],
-                },
-              ],
-            },
-            {
               id: 'enc-l6',
               title: 'Presentando elif: más de dos caminos',
               minutes: 12,
               xp: 12,
               fragmento: {
-                titulo: 'REG-06 · Tres estados del reactor',
-                texto: 'Registro de la decisión, fragmento 06:\n«El reactor no solo está encendido o apagado: puede estar frío, estable o crítico. Con solo if y else, alguien había metido un if dentro del else y la sangría ya parecía una escalera rota.»',
+                titulo: 'REG-04 · Tres estados del reactor',
+                texto: 'Registro de la decisión, fragmento 04:\n«El reactor no solo está encendido o apagado: puede estar frío, estable o crítico. Con solo if y else, alguien había metido un if dentro del else y la sangría ya parecía una escalera rota.»',
               },
               theory: [
                 { kind: 'nex', text: 'Cuando hay tres o más caminos excluyentes, encadenar if dentro de else se vuelve ilegible. Python tiene una palabra para eso: elif (contracción de else if).' },
@@ -3612,8 +3516,8 @@ export const mundo1: World = {
               minutes: 12,
               xp: 12,
               fragmento: {
-                titulo: 'REG-07 · La rama muerta',
-                texto: 'Registro de la decisión, fragmento 07:\n«Un técnico puso “si potencia >= 50” antes que “si potencia >= 80”. El modo de máxima potencia nunca se activó en seis años: esa rama había muerto el día que la escribieron.»',
+                titulo: 'REG-05 · La rama muerta',
+                texto: 'Registro de la decisión, fragmento 05:\n«Un técnico puso “si potencia >= 50” antes que “si potencia >= 80”. El modo de máxima potencia nunca se activó en seis años: esa rama había muerto el día que la escribieron.»',
               },
               theory: [
                 { kind: 'nex', text: 'Como la escalera se evalúa de arriba abajo, poner primero una condición general puede tapar para siempre a las condiciones más específicas.' },
@@ -3663,8 +3567,8 @@ export const mundo1: World = {
               minutes: 12,
               xp: 12,
               fragmento: {
-                titulo: 'REG-08 · Sin huecos en la batería',
-                texto: 'Registro de la decisión, fragmento 08:\n«El indicador de batería pasaba de “Media” a “Crítica” sin aviso intermedio porque alguien dejó un hueco entre 14 y 20 en las condiciones. Los rangos deben cubrir todo sin solaparse.»',
+                titulo: 'REG-06 · Sin huecos en la batería',
+                texto: 'Registro de la decisión, fragmento 06:\n«El indicador de batería pasaba de “Media” a “Crítica” sin aviso intermedio porque alguien dejó un hueco entre 14 y 20 en las condiciones. Los rangos deben cubrir todo sin solaparse.»',
               },
               theory: [
                 { kind: 'nex', text: 'Clasificar números en intervalos es pan de cada día: niveles de batería, temperaturas, edades o puntuaciones.' },
@@ -3706,114 +3610,13 @@ export const mundo1: World = {
               ],
             },
             {
-              id: 'enc-l9',
-              title: 'Comparaciones encadenadas en Python',
-              minutes: 10,
-              xp: 10,
-              fragmento: {
-                titulo: 'REG-09 · El rango en una sola línea',
-                texto: 'Registro de la decisión, fragmento 09:\n«Los ingenieros antiguos escribían 20 <= temp <= 40 y lo leían como en matemáticas: “temperatura entre 20 y 40”. Menos ruido, mismas decisiones.»',
-              },
-              theory: [
-                { kind: 'nex', text: 'Python tiene un azúcar sintáctico muy limpio para comprobar si un valor está dentro de un intervalo: encadenar comparaciones.' },
-                { kind: 'h', text: '20 <= temp <= 40' },
-                { kind: 'p', text: 'Escribir 20 <= temp <= 40 es exactamente lo mismo que temp >= 20 and temp <= 40, pero se lee de un vistazo. Funciona con cualquier comparador (<, <=, >, >=, ==) y evita repetir la variable.' },
-                { kind: 'code', code: 'temp = 30\nif 15 <= temp <= 35:\n    print("En rango")\nelse:\n    print("Fuera de rango")', caption: '15 <= 30 <= 35 es verdadero: imprime En rango.' },
-                { kind: 'tip', text: 'Úsalo para intervalos sencillos; si mezclas condiciones distintas (como temp y energia), vuelve a and/or con paréntesis.' },
-              ],
-              exercises: [
-                {
-                  type: 'code',
-                  prompt: 'Con temp = 30, usa una comparación encadenada 15 <= temp <= 35 para imprimir «En rango» o «Fuera de rango».',
-                  starterCode: 'temp = 30\n',
-                  expectedOutput: 'En rango',
-                  hints: [
-                    'No uses and: encadena los dos signos alrededor de temp.',
-                    'La condición es 15 <= temp <= 35.',
-                    'Escribe if 15 <= temp <= 35: print("En rango") y else: print("Fuera de rango").',
-                  ],
-                },
-                {
-                  type: 'quiz',
-                  question: '¿Qué expresión es equivalente a 10 < x <= 20?',
-                  options: ['x > 10 and x <= 20', 'x >= 10 and x < 20', 'x > 10 or x <= 20', '10 < x and <= 20'],
-                  correctIndex: 0,
-                  explanation: 'Encadenar 10 < x <= 20 equivale a (x > 10) and (x <= 20).',
-                },
-                {
-                  type: 'code',
-                  prompt: 'Con edad = 15, usa una comparación encadenada 12 <= edad < 18 para imprimir «Adolescente» si se cumple.',
-                  starterCode: 'edad = 15\n',
-                  expectedOutput: 'Adolescente',
-                  hints: [
-                    'Encadena 12 <= edad < 18 en el if.',
-                    '15 está entre 12 (inclusive) y 18 (exclusive).',
-                    'Escribe if 12 <= edad < 18: print("Adolescente").',
-                  ],
-                },
-              ],
-            },
-            {
-              id: 'enc-l10',
-              title: 'else como red de seguridad',
-              minutes: 12,
-              xp: 12,
-              fragmento: {
-                titulo: 'REG-10 · Código desconocido',
-                texto: 'Registro de la decisión, fragmento 10:\n«Un sensor envió el código Z9 y el programa se quedó mudo porque nadie escribió un else. Desde entonces, toda escalera termina con una red de seguridad que avisa de lo inesperado.»',
-              },
-              theory: [
-                { kind: 'nex', text: 'En el mundo real llegan datos que no esperabas: códigos corruptos, temperaturas imposibles o comandos que no existen. El else final es tu red de seguridad.' },
-                { kind: 'h', text: 'Capturar lo inesperado con elegancia' },
-                { kind: 'p', text: 'Terminar una escalera con else permite detectar valores fuera de catálogo y responder con un diagnóstico claro (como hace NEX) en lugar de fallar en silencio o seguir con datos basura.' },
-                { kind: 'code', code: 'codigo = "Z9"\nif codigo == "A1":\n    print("Reactor")\nelif codigo == "B2":\n    print("Memoria")\nelse:\n    print("Código desconocido")', caption: 'El else atrapa cualquier código que no sea A1 ni B2.' },
-                { kind: 'tip', text: 'También sirve para validar límites físicos: una temperatura de -300 °C indica un sensor averiado, no un sector frío.' },
-              ],
-              exercises: [
-                {
-                  type: 'code',
-                  prompt: 'Con codigo = "Z9": si es "A1" imprime «Reactor»; elif "B2" imprime «Memoria»; else imprime «Código desconocido».',
-                  starterCode: 'codigo = "Z9"\n',
-                  expectedOutput: 'Código desconocido',
-                  hints: [
-                    'Z9 no coincide con A1 ni con B2.',
-                    'El else final debe imprimir "Código desconocido".',
-                    'Escribe la escalera if codigo == "A1": … elif codigo == "B2": … else: print("Código desconocido").',
-                  ],
-                },
-                {
-                  type: 'code',
-                  prompt: 'Con temp = -300: si temp < -273 imprime «Lectura de sensor inválida»; si no, imprime «Lectura válida».',
-                  starterCode: 'temp = -300\n',
-                  expectedOutput: 'Lectura de sensor inválida',
-                  hints: [
-                    '-300 es menor que el cero absoluto (-273).',
-                    'Usa if temp < -273: para detectar el fallo del sensor.',
-                    'Imprime "Lectura de sensor inválida" en el if y "Lectura válida" en el else.',
-                  ],
-                },
-                {
-                  type: 'code',
-                  prompt: 'Lee señal = int(input("Señal: ")). Si 1 <= señal <= 5 imprime «NEX: señal estable»; si no, imprime «NEX: señal fuera de rango» (la plataforma responderá "9").',
-                  starterCode: '',
-                  expectedOutput: 'Señal: NEX: señal fuera de rango',
-                  hints: [
-                    'Lee y convierte con int(input("Señal: ")).',
-                    'Usa la comparación encadenada 1 <= señal <= 5.',
-                    'Escribe señal = int(input("Señal: ")), if 1 <= señal <= 5: print("NEX: señal estable") y else: print("NEX: señal fuera de rango").',
-                  ],
-                  stdin: ['9'],
-                },
-              ],
-            },
-            {
               id: 'enc-l11',
               title: 'El primer if anidado',
               minutes: 12,
               xp: 12,
               fragmento: {
-                titulo: 'REG-11 · Compuertas con doble seguro',
-                texto: 'Registro de la decisión, fragmento 11:\n«No basta con que un sector tenga energía para abrir su compuerta: primero se comprueba la energía y, solo entonces, si la compuerta está desbloqueada. Dos preguntas en orden.»',
+                titulo: 'REG-07 · Compuertas con doble seguro',
+                texto: 'Registro de la decisión, fragmento 07:\n«No basta con que un sector tenga energía para abrir su compuerta: primero se comprueba la energía y, solo entonces, si la compuerta está desbloqueada. Dos preguntas en orden.»',
               },
               theory: [
                 { kind: 'nex', text: 'A veces una pregunta solo tiene sentido si la anterior fue verdadera. Para eso se pone un if dentro de otro if: una estructura anidada.' },
@@ -3860,8 +3663,8 @@ export const mundo1: World = {
               minutes: 12,
               xp: 12,
               fragmento: {
-                titulo: 'REG-12 · Un motivo para cada fallo',
-                texto: 'Registro de la decisión, fragmento 12:\n«Con un solo and, la puerta decía “Acceso denegado” y el operador no sabía si le faltaba la llave o si había un guardia. Anidando, cada fallo tenía su propio aviso.»',
+                titulo: 'REG-08 · Un motivo para cada fallo',
+                texto: 'Registro de la decisión, fragmento 08:\n«Con un solo and, la puerta decía “Acceso denegado” y el operador no sabía si le faltaba la llave o si había un guardia. Anidando, cada fallo tenía su propio aviso.»',
               },
               theory: [
                 { kind: 'nex', text: 'Casi todo if anidado se puede reescribir con and, pero no siempre conviene. La clave está en cuántos mensajes de salida necesitas.' },
@@ -3908,167 +3711,13 @@ export const mundo1: World = {
               ],
             },
             {
-              id: 'enc-l13',
-              title: 'elif dentro de un if',
-              minutes: 13,
-              xp: 15,
-              fragmento: {
-                titulo: 'REG-13 · Submenús de la consola',
-                texto: 'Registro de la decisión, fragmento 13:\n«Primero se comprobaba que el operador hubiera iniciado sesión; solo dentro de esa puerta se desplegaba el submenú según su rol: mentor, operador o invitado.»',
-              },
-              theory: [
-                { kind: 'nex', text: 'Puedes combinar una validación principal con una escalera elif dentro de ella. Es muy útil para menús con permisos.' },
-                { kind: 'h', text: 'Puerta exterior + submenú interior' },
-                { kind: 'p', text: 'El if exterior comprueba si se cumple el requisito general (por ejemplo, estar autenticado). Solo si es cierto, la escalera if/elif/else interior clasifica la opción concreta.' },
-                { kind: 'code', code: 'autenticado = True\nrol = "mentor"\n\nif autenticado:\n    if rol == "mentor":\n        print("Panel de mentor")\n    elif rol == "operador":\n        print("Consola de misión")\n    else:\n        print("Rol desconocido")\nelse:\n    print("Inicia sesión")', caption: 'El submenú de roles solo se evalúa si autenticado es True.' },
-                { kind: 'tip', text: 'Fíjate en la alineación: el elif interior va a 4 espacios, igual que el if interior.' },
-              ],
-              exercises: [
-                {
-                  type: 'code',
-                  prompt: 'Con autenticado = True y rol = "mentor": si está autenticado, clasifica el rol («Panel de mentor», «Consola de misión» o «Rol desconocido»); si no, imprime «Inicia sesión».',
-                  starterCode: 'autenticado = True\nrol = "mentor"\n',
-                  expectedOutput: 'Panel de mentor',
-                  hints: [
-                    'Exterior: if autenticado: … else: print("Inicia sesión").',
-                    'Interior (4 espacios): if rol == "mentor": … elif rol == "operador": … else: …',
-                    'rol es "mentor", así que imprime "Panel de mentor".',
-                  ],
-                },
-                {
-                  type: 'quiz',
-                  question: 'En una estructura con un if exterior y un elif interior, ¿cuándo se evalúa ese elif interior?',
-                  options: [
-                    'Siempre, antes que el if exterior',
-                    'Solo si el if exterior fue verdadero y el primer if interior fue falso',
-                    'Solo cuando el if exterior es falso',
-                    'Nunca',
-                  ],
-                  correctIndex: 1,
-                  explanation: 'Primero debe pasarse la puerta exterior, y dentro de ella el elif solo se mira si el if interior anterior falló.',
-                },
-                {
-                  type: 'code',
-                  prompt: 'Con nivel = 2 y sector = "reactor": si nivel >= 1, clasifica el sector («Sector crítico» si es "reactor", «Sector logístico» si es "almacén", o «Sector general»); si nivel < 1 no imprimas nada.',
-                  starterCode: 'nivel = 2\nsector = "reactor"\n',
-                  expectedOutput: 'Sector crítico',
-                  hints: [
-                    'if nivel >= 1: abre la puerta exterior.',
-                    'Dentro, usa if sector == "reactor": … elif sector == "almacén": … else: …',
-                    'sector es "reactor", así que imprime "Sector crítico".',
-                  ],
-                },
-              ],
-            },
-            {
-              id: 'enc-l14',
-              title: 'Retorno temprano / evitar anidación profunda',
-              minutes: 12,
-              xp: 12,
-              fragmento: {
-                titulo: 'REG-14 · Adiós al código en flecha',
-                texto: 'Registro de la decisión, fragmento 14:\n«Cuatro niveles de sangría formaban una flecha hacia la derecha que nadie se atrevía a tocar. Aplanar las validaciones de error devolvió la lectura al margen izquierdo.»',
-              },
-              theory: [
-                { kind: 'nex', text: 'Cuando un programa acumula tres, cuatro o cinco niveles de sangría, se forma una «flecha» hacia la derecha que es muy difícil de leer y depurar.' },
-                { kind: 'h', text: 'Aplanar la lógica' },
-                { kind: 'p', text: 'Dos técnicas mantienen el código plano: 1) combinar condiciones independientes con and en lugar de anidarlas; 2) comprobar primero los casos de error con if/elif para dejar el caso normal al final, en lugar de anidar todo el caso feliz dentro de tres comprobaciones.' },
-                { kind: 'code', code: 'temp = 45\nif temp < 0:\n    print("Error: bajo cero")\nelif temp > 100:\n    print("Error: sobrecalentado")\nelse:\n    print("Temperatura válida")', caption: 'Validar errores primero deja el camino feliz en el else, sin anidar.' },
-                { kind: 'tip', text: 'Más adelante, con funciones, conocerás el «retorno temprano» (return) para salir de una función en cuanto detectas un error.' },
-              ],
-              exercises: [
-                {
-                  type: 'quiz',
-                  question: '¿Por qué conviene evitar más de 2 o 3 niveles de anidación de if?',
-                  options: [
-                    'Porque Python deja de funcionar en el cuarto nivel',
-                    'Porque el código se vuelve difícil de leer, probar y mantener (código en flecha)',
-                    'Porque gasta demasiada memoria ROM',
-                    'Porque no se pueden usar print dentro',
-                  ],
-                  correctIndex: 1,
-                  explanation: 'La anidación profunda genera código en flecha, mucho más propenso a errores humanos al leerlo o modificarlo.',
-                },
-                {
-                  type: 'code',
-                  prompt: 'Aplana tres if anidados en uno solo con and: con a = True, b = True y c = True, imprime «Todo listo» si las tres se cumplen (y «Falta algo» si no).',
-                  starterCode: 'a = True\nb = True\nc = True\n',
-                  expectedOutput: 'Todo listo',
-                  hints: [
-                    'Une las tres variables con and en una sola condición.',
-                    'if a and b and c:.',
-                    'Escribe if a and b and c: print("Todo listo") y else: print("Falta algo").',
-                  ],
-                },
-                {
-                  type: 'code',
-                  prompt: 'Sin anidar, valida temp = 45: si temp < 0 imprime «Error»; elif temp > 100 imprime «Error»; else imprime «Temperatura válida».',
-                  starterCode: 'temp = 45\n',
-                  expectedOutput: 'Temperatura válida',
-                  hints: [
-                    'Comprueba los dos errores con if y elif antes del else.',
-                    '45 no es < 0 ni > 100.',
-                    'Cae en el else e imprime "Temperatura válida".',
-                  ],
-                },
-              ],
-            },
-            {
-              id: 'enc-l15',
-              title: 'Valores de verdad (truthy / falsy)',
-              minutes: 12,
-              xp: 12,
-              fragmento: {
-                titulo: 'REG-15 · El cero que apagaba la alarma',
-                texto: 'Registro de la decisión, fragmento 15:\n«En Python, 0, la cadena vacía "" y None se comportan como False dentro de un if. Saberlo evita errores… y abusar de ello los provoca.»',
-              },
-              theory: [
-                { kind: 'nex', text: 'En Python no hace falta escribir una comparación para usar un valor en un if: algunos valores cuentan como False y el resto como True.' },
-                { kind: 'h', text: 'Falsy y truthy' },
-                { kind: 'p', text: 'Son falsy (cuentan como False): 0, 0.0, "" (cadena vacía), listas vacías y None. Casi todo lo demás (un número distinto de 0 o un texto con al menos un carácter) es truthy. Por eso if rol == "admin" or "operador" era siempre verdadero.' },
-                { kind: 'code', code: 'nombre = ""\nif not nombre:\n    print("Nombre vacío")\n\nlecturas = 0\nif lecturas == 0:   # explícito: más claro que if not lecturas\n    print("Sin lecturas todavía")', caption: 'Puedes usar not texto, pero sé explícito con números cuando haya duda.' },
-                { kind: 'tip', text: 'En equipos de ingeniería se prefiere if lecturas == 0: antes que if not lecturas: cuando el dato es numérico, porque se lee sin ambigüedad.' },
-              ],
-              exercises: [
-                {
-                  type: 'quiz',
-                  question: '¿Cuál de estos valores se evalúa como False (falsy) dentro de un if en Python?',
-                  options: ['"0"', '"False"', '"" (cadena vacía)', '" " (un espacio)'],
-                  correctIndex: 2,
-                  explanation: 'La cadena vacía "" es falsy; cualquier texto con al menos un carácter (incluso "0" o un espacio) es truthy.',
-                },
-                {
-                  type: 'code',
-                  prompt: 'Con nombre = "", usa if not nombre: para imprimir «Nombre vacío» (y «Nombre recibido» en el else).',
-                  starterCode: 'nombre = ""\n',
-                  expectedOutput: 'Nombre vacío',
-                  hints: [
-                    'not invierte el valor de verdad de nombre.',
-                    'Como nombre es "", not nombre es True.',
-                    'Escribe if not nombre: print("Nombre vacío") y else: print("Nombre recibido").',
-                  ],
-                },
-                {
-                  type: 'code',
-                  prompt: 'Con lecturas = 0, escribe una comprobación explícita para imprimir «Sin lecturas todavía» cuando lecturas valga 0.',
-                  starterCode: 'lecturas = 0\n',
-                  expectedOutput: 'Sin lecturas todavía',
-                  hints: [
-                    'Sé explícito con el número 0 usando el operador de igualdad.',
-                    'La condición es lecturas == 0.',
-                    'Escribe if lecturas == 0: print("Sin lecturas todavía").',
-                  ],
-                },
-              ],
-            },
-            {
               id: 'enc-l16',
               title: 'Menú de comandos de terminal',
               minutes: 13,
               xp: 15,
               fragmento: {
-                titulo: 'REG-16 · Consola de control de la plaza',
-                texto: 'Registro de la decisión, fragmento 16:\n«En la plaza del asentamiento había un teclado con tres órdenes: luces, compuertas y reactor. Cada número cambiaba el estado de una parte del pueblo.»',
+                titulo: 'REG-09 · Consola de control de la plaza',
+                texto: 'Registro de la decisión, fragmento 09:\n«En la plaza del asentamiento había un teclado con tres órdenes: luces, compuertas y reactor. Cada número cambiaba el estado de una parte del pueblo.»',
               },
               theory: [
                 { kind: 'nex', text: 'Ya tienes todo para construir menús interactivos: leer una opción con input(), compararla con una escalera y actualizar el estado del sistema.' },
@@ -4116,8 +3765,8 @@ export const mundo1: World = {
               minutes: 12,
               xp: 12,
               fragmento: {
-                titulo: 'REG-17 · El reparto entre cero',
-                texto: 'Registro de la decisión, fragmento 17:\n«La consola de raciones intentó dividir entre cero exploradores cuando el campamento estaba vacío y se bloqueó con un ZeroDivisionError. Desde entonces, primero se valida y luego se calcula.»',
+                titulo: 'REG-10 · El reparto entre cero',
+                texto: 'Registro de la decisión, fragmento 10:\n«La consola de raciones intentó dividir entre cero exploradores cuando el campamento estaba vacío y se bloqueó con un ZeroDivisionError. Desde entonces, primero se valida y luego se calcula.»',
               },
               theory: [
                 { kind: 'nex', text: 'Un buen programa no solo decide qué hacer: también evita operaciones imposibles antes de que la máquina se estrelle.' },
@@ -4160,120 +3809,13 @@ export const mundo1: World = {
               ],
             },
             {
-              id: 'enc-l18',
-              title: 'Decisión de diálogo con NEX',
-              minutes: 13,
-              xp: 15,
-              fragmento: {
-                titulo: 'REG-18 · La primera respuesta del operador',
-                texto: 'Registro de la decisión, fragmento 18:\n«Le pregunté al operador si confiaba en mí. Su respuesta quedó guardada en una variable, y cambió cómo le hablé durante semanas. Las palabras también son datos.»',
-              },
-              theory: [
-                { kind: 'nex', text: 'En un RPG, lo que eliges decir importa. Con lo que ya sabes puedes hacer que una respuesta del operador cambie tanto la réplica de NEX como una variable de estado.' },
-                { kind: 'h', text: 'Diálogo que deja huella' },
-                { kind: 'p', text: 'Guarda la elección del jugador en una variable, compárala con if/elif/else y actualiza un contador (por ejemplo, confianza) o cambia el tono de la respuesta. Así el diálogo deja de ser decorativo y pasa a formar parte de la lógica del juego.' },
-                { kind: 'code', code: 'confianza = 50\nrespuesta = "honesto"\n\nif respuesta == "honesto":\n    confianza = confianza + 20\n    print(f"NEX: gracias por tu honestidad ({confianza})")\nelse:\n    print(f"NEX: lo tendré en cuenta ({confianza})")', caption: 'La elección del operador modifica confianza y la respuesta de NEX.' },
-                { kind: 'tip', text: 'En los juegos reales, estas variables de relación se guardan en el perfil para recordar tus decisiones entre sesiones.' },
-              ],
-              exercises: [
-                {
-                  type: 'code',
-                  prompt: 'Con confianza = 50, lee respuesta = input("Respuesta: "): si es "honesto", suma 20 a confianza e imprime «NEX: gracias por tu honestidad (<confianza>)»; si no, imprime «NEX: lo tendré en cuenta (<confianza>)» (responderá "honesto").',
-                  starterCode: 'confianza = 50\n',
-                  expectedOutput: 'Respuesta: NEX: gracias por tu honestidad (70)',
-                  hints: [
-                    'Lee respuesta = input("Respuesta: ") y compara con == "honesto".',
-                    'Dentro del if actualiza confianza = confianza + 20 (queda en 70).',
-                    'Usa una f-string con {confianza} en cada rama.',
-                  ],
-                  stdin: ['honesto'],
-                },
-                {
-                  type: 'code',
-                  prompt: 'Con tono = "directo": si tono == "cauteloso" imprime «NEX: despliega escudos»; elif tono == "directo" imprime «NEX: abriendo paso»; else imprime «NEX: analizando».',
-                  starterCode: 'tono = "directo"\n',
-                  expectedOutput: 'NEX: abriendo paso',
-                  hints: [
-                    'Usa una escalera if / elif / else comparando tono.',
-                    'tono vale "directo".',
-                    'Escribe la escalera con los tres mensajes de NEX.',
-                  ],
-                },
-                {
-                  type: 'quiz',
-                  question: '¿Por qué conviene guardar la consecuencia de un diálogo en una variable como confianza?',
-                  options: [
-                    'Para que las decisiones del jugador puedan influir en eventos posteriores del juego',
-                    'Para que el texto ocupe más memoria ROM',
-                    'Para evitar usar if/else',
-                    'No sirve para nada en un juego',
-                  ],
-                  correctIndex: 0,
-                  explanation: 'Guardar el efecto de las decisiones permite que el mundo y los personajes reaccionen más adelante.',
-                },
-              ],
-            },
-            {
-              id: 'enc-l19',
-              title: 'Expresión condicional en una línea (ternario)',
-              minutes: 10,
-              xp: 10,
-              fragmento: {
-                titulo: 'REG-19 · Decisiones de bolsillo',
-                texto: 'Registro de la decisión, fragmento 19:\n«Para asignaciones sencillas, los ingenieros abreviaban la bifurcación en una línea: "OK" si hay energía, "BAJA" si no. Útil para leer código real; peligroso si se abusa.»',
-              },
-              theory: [
-                { kind: 'nex', text: 'Cuando solo quieres elegir entre dos valores para guardarlos en una variable, Python permite escribirlo en una sola línea: la expresión condicional (o ternario).' },
-                { kind: 'h', text: 'valor_si_true if condicion else valor_si_false' },
-                { kind: 'p', text: 'La sintaxis es: resultado = A if condicion else B. Primero se evalúa condicion; si es True, resultado recibe A; si es False, recibe B. Es muy común en código profesional para etiquetas y estados cortos.' },
-                { kind: 'code', code: 'energia = 35\nestado = "OK" if energia > 20 else "BAJA"\nprint(estado)   # OK', caption: 'Una alternativa compacta a un if/else de cuatro líneas para una sola asignación.' },
-                { kind: 'tip', text: 'No lo uses para lógica compleja ni anides varios ternarios: si la condición necesita explicación, vuelve al if/elif/else normal.' },
-              ],
-              exercises: [
-                {
-                  type: 'code',
-                  prompt: 'Con energia = 35, usa una expresión ternaria estado = "OK" if energia > 20 else "BAJA" e imprime estado.',
-                  starterCode: 'energia = 35\n',
-                  expectedOutput: 'OK',
-                  hints: [
-                    'La sintaxis es valor1 if condicion else valor2.',
-                    '35 > 20 es True, así que estado recibe "OK".',
-                    'Escribe estado = "OK" if energia > 20 else "BAJA" y luego print(estado).',
-                  ],
-                },
-                {
-                  type: 'quiz',
-                  question: '¿Qué hace esta línea?\netiqueta = "Par" if n % 2 == 0 else "Impar"',
-                  options: [
-                    'Asigna "Par" a etiqueta si n es par, y "Impar" en caso contrario',
-                    'Imprime Par o Impar en pantalla',
-                    'Da un error de sintaxis',
-                    'Compara etiqueta con n',
-                  ],
-                  correctIndex: 0,
-                  explanation: 'Es una asignación condicional: guarda uno de los dos textos en etiqueta según el resto de dividir n entre 2.',
-                },
-                {
-                  type: 'code',
-                  prompt: 'Con temp = 92, usa ternario para guardar en aviso "ALERTA" si temp > 80 o "NORMAL" si no, e imprime aviso.',
-                  starterCode: 'temp = 92\n',
-                  expectedOutput: 'ALERTA',
-                  hints: [
-                    'aviso = "ALERTA" if temp > 80 else "NORMAL".',
-                    '92 > 80 es verdadero.',
-                    'Imprime aviso al final.',
-                  ],
-                },
-              ],
-            },
-            {
               id: 'enc-l20',
               title: 'Cazador de fallos lógicos',
               minutes: 13,
               xp: 15,
               fragmento: {
-                titulo: 'REG-20 · El fallo que no daba error',
-                texto: 'Registro de la decisión, fragmento 20:\n«El peor fallo no es el que lanza una excepción, sino el que toma la ruta equivocada en silencio: un < donde debía ser <=, o dos condiciones imposibles unidas por and.»',
+                titulo: 'REG-11 · El fallo que no daba error',
+                texto: 'Registro de la decisión, fragmento 11:\n«El peor fallo no es el que lanza una excepción, sino el que toma la ruta equivocada en silencio: un < donde debía ser <=, o dos condiciones imposibles unidas por and.»',
               },
               theory: [
                 { kind: 'nex', text: 'Cuando un programa lanza un error, al menos te avisa. Los fallos lógicos son más peligrosos: el código corre, pero decide mal.' },
@@ -4325,8 +3867,8 @@ export const mundo1: World = {
               minutes: 12,
               xp: 15,
               fragmento: {
-                titulo: 'REG-21 · Seguir el hilo de la decisión',
-                texto: 'Registro de la decisión, fragmento 21:\n«Antes de dar permiso a un operador para tocar el núcleo, hay que saber leer un árbol de decisiones sin ejecutarlo: qué líneas corren, cuáles se saltan y en qué queda cada variable.»',
+                titulo: 'REG-12 · Seguir el hilo de la decisión',
+                texto: 'Registro de la decisión, fragmento 12:\n«Antes de dar permiso a un operador para tocar el núcleo, hay que saber leer un árbol de decisiones sin ejecutarlo: qué líneas corren, cuáles se saltan y en qué queda cada variable.»',
               },
               theory: [
                 { kind: 'nex', text: 'Vamos a entrenar la lectura de flujos: seguir un programa con elif y anidación marcando qué líneas se ejecutan y cuáles quedan descartadas.' },
@@ -4369,8 +3911,8 @@ export const mundo1: World = {
               minutes: 12,
               xp: 12,
               fragmento: {
-                titulo: 'REG-22 · Del español al algoritmo',
-                texto: 'Registro de la decisión, fragmento 22:\n«Los requisitos del asentamiento llegaban escritos en español normal. El primer paso del ingeniero no era abrir el editor, sino subrayar cuántos caminos había y qué decidía cada uno.»',
+                titulo: 'REG-13 · Del español al algoritmo',
+                texto: 'Registro de la decisión, fragmento 13:\n«Los requisitos del asentamiento llegaban escritos en español normal. El primer paso del ingeniero no era abrir el editor, sino subrayar cuántos caminos había y qué decidía cada uno.»',
               },
               theory: [
                 { kind: 'nex', text: 'Escribir código sin planificar es como construir una compuerta sin planos. Antes de tocar el teclado, traduce el requisito a un esquema de decisiones.' },
@@ -4412,72 +3954,20 @@ export const mundo1: World = {
               ],
             },
             {
-              id: 'enc-l23',
-              title: 'Laboratorio de diagnóstico de red',
-              minutes: 14,
-              xp: 15,
-              fragmento: {
-                titulo: 'REG-23 · Dictamen de tres sensores',
-                texto: 'Registro de la decisión, fragmento 23:\n«El diagnóstico de red cruzaba energía, presión y acceso para emitir un único dictamen claro. Una fuga de presión siempre tenía prioridad sobre un aviso de batería.»',
-              },
-              theory: [
-                { kind: 'nex', text: 'Vamos a integrar lo aprendido en diagnósticos que cruzan varios sensores. Cuando hay varias alertas posibles, el orden de la escalera define cuál es la prioridad.' },
-                { kind: 'h', text: 'Prioridad de alertas' },
-                { kind: 'p', text: 'Si una fuga de presión es más peligrosa que una batería baja, su condición debe ir primero en la escalera: así, aunque ambas se cumplan, el sistema reporta primero la emergencia mayor.' },
-                { kind: 'code', code: 'energia = 25\npresion = 85\n\nif presion > 70:\n    print("Fuga de presión")\nelif energia < 40:\n    print("Baja energía")\nelse:\n    print("Red estable")', caption: 'Aunque la energía también es baja, la fuga de presión tiene prioridad.' },
-                { kind: 'tip', text: 'Cuando combines sensores, pregúntate siempre: si dos alarmas suenan a la vez, ¿cuál debe ver primero el operador?' },
-              ],
-              exercises: [
-                {
-                  type: 'code',
-                  prompt: 'Con energia = 80 y presion = 30: si presion > 70 imprime «Fuga de presión»; elif energia < 40 imprime «Baja energía»; else imprime «Red estable».',
-                  starterCode: 'energia = 80\npresion = 30\n',
-                  expectedOutput: 'Red estable',
-                  hints: [
-                    '30 no es > 70 y 80 no es < 40.',
-                    'Ninguna de las dos alarmas se activa.',
-                    'Cae en el else: "Red estable".',
-                  ],
-                },
-                {
-                  type: 'code',
-                  prompt: 'Con energia = 25 y presion = 85, usa la misma escalera de prioridad (presión primero, energía después). ¿Qué dictamen sale?',
-                  starterCode: 'energia = 25\npresion = 85\n',
-                  expectedOutput: 'Fuga de presión',
-                  hints: [
-                    'presion vale 85 (> 70), así que gana la primera rama.',
-                    'Aunque energia = 25 también cumpliría la segunda, la escalera se detiene en la primera.',
-                    'La salida es "Fuga de presión".',
-                  ],
-                },
-                {
-                  type: 'code',
-                  prompt: 'Lee voltaje = int(input("Voltaje: ")): si voltaje < 200 imprime «Subtensión»; elif voltaje <= 240 imprime «Voltaje nominal»; else imprime «Sobretensión» (responderá "245").',
-                  starterCode: '',
-                  expectedOutput: 'Voltaje: Sobretensión',
-                  hints: [
-                    'Lee y convierte con int(input("Voltaje: ")).',
-                    '245 no es < 200 ni <= 240.',
-                    'Cae en el else e imprime "Sobretensión".',
-                  ],
-                  stdin: ['245'],
-                },
-              ],
-            },
-            {
               id: 'enc-l24',
               title: 'Preparación de escudos',
               minutes: 13,
               xp: 15,
               fragmento: {
-                titulo: 'REG-24 · Pruebas de borde antes del combate',
-                texto: 'Registro de la decisión, fragmento 24:\n«Antes de activar el Núcleo de Bifurcación, los técnicos probaban los valores frontera: 0, 50, 100, cadenas vacías y mayúsculas. Un escudo se prueba antes de necesitarlo.»',
+                titulo: 'REG-14 · Pruebas de borde antes del combate',
+                texto: 'Registro de la decisión, fragmento 14:\n«Antes de activar el Núcleo de Bifurcación, los técnicos probaban los valores frontera: 0, 50, 100, cadenas vacías y mayúsculas. Un escudo se prueba antes de necesitarlo.»',
               },
               theory: [
                 { kind: 'nex', text: 'En la próxima lección enfrentarás al Núcleo de Bifurcación. Antes de entrar, vamos a probar tus condiciones en los bordes.' },
                 { kind: 'h', text: 'Probar fronteras y entradas sucias' },
                 { kind: 'p', text: 'Un programa que funciona con 45 puede fallar con 50 exactos si te equivocaste de operador. Antes de dar por terminada una lógica de decisión, pruébala con valores justo por debajo, exactamente en el límite y por encima, además de texto con espacios o mayúsculas.' },
                 { kind: 'code', code: 'puntos = 50\nif puntos < 50:\n    print("Bajo")\nelif puntos <= 80:\n    print("Medio")   # 50 exactos caen aquí\nelse:\n    print("Alto")', caption: 'Probar 50 exactos confirma que el borde inferior está bien cerrado.' },
+                { kind: 'p', text: 'Un truco para las entradas de texto: el método .strip() quita los espacios del principio y del final, y .lower() pasa todo a minúsculas. Así, "  GENESIS " y "genesis" comparan como iguales. Lo usarás en el último reto de esta lección y en la fase 3 del Núcleo.' },
                 { kind: 'tip', text: 'En el jefe tendrás 3 escudos de integridad: cada comprobación fallida romperá uno. Piensa antes de pulsar Comprobar.' },
               ],
               exercises: [
@@ -4524,8 +4014,8 @@ export const mundo1: World = {
                 victoryText: 'Núcleo estabilizado. El Archivo 02 de NEX («La decisión») ha sido restaurado y la bifurcación queda bajo tu control.',
               },
               fragmento: {
-                titulo: 'REG-25 · La decisión completa',
-                texto: 'Registro de la decisión, fragmento 25 (cierre):\n«El Consejo decidió prohibir la tecnología porque tuvo miedo de elegir. Tú acabas de programar el Núcleo de Bifurcación: cada rama comprobada, cada borde probado, todas las salidas sobre la mesa. Decidir bien no es adivinar el futuro; es mirar todas las ramas.»',
+                titulo: 'REG-15 · La decisión completa',
+                texto: 'Registro de la decisión, fragmento 15 (cierre):\n«El Consejo decidió prohibir la tecnología porque tuvo miedo de elegir. Tú acabas de programar el Núcleo de Bifurcación: cada rama comprobada, cada borde probado, todas las salidas sobre la mesa. Decidir bien no es adivinar el futuro; es mirar todas las ramas.»',
               },
               theory: [
                 { kind: 'nex', text: 'Operador, llegó la hora: el Núcleo de Bifurcación controla el reparto de energía entre los sectores críticos del asentamiento. Si sus decisiones fallan, un sector se queda a oscuras.' },
